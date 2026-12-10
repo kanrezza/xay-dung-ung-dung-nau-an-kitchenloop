@@ -9,6 +9,7 @@ import '../../recipes/data/account_actions.dart';
 import '../../recipes/view/recipe_list_screen.dart';
 import 'home_screen.dart';
 import 'shell_destination.dart';
+import 'widgets/app_tab_bar.dart';
 
 /// Khung chính sau đăng nhập: 5 tab (Trang chủ, Công thức, Kế hoạch, Cộng đồng, Tài khoản).
 /// Tab Kế hoạch gồm hai tab con Thực đơn | Đi chợ (spec 005). IndexedStack giữ trạng thái từng tab.
@@ -76,6 +77,7 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Thanh tab nổi chiếm chỗ riêng ở đáy (không đè lên nút nổi của các màn bên trong).
       body: IndexedStack(
         index: _index,
         children: [
@@ -86,35 +88,18 @@ class _AppShellState extends State<AppShell> {
                 : const SizedBox.shrink(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: _select,
-        destinations: [
-          NavigationDestination(
-              key: const Key('nav_home'),
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home),
-              label: 'nav.home'.tr()),
-          NavigationDestination(
-              key: const Key('nav_recipes'),
-              icon: const Icon(Icons.menu_book_outlined),
-              selectedIcon: const Icon(Icons.menu_book),
-              label: 'nav.recipes'.tr()),
-          NavigationDestination(
-              key: const Key('nav_plan'),
-              icon: const Icon(Icons.calendar_month_outlined),
-              selectedIcon: const Icon(Icons.calendar_month),
-              label: 'nav.plan'.tr()),
-          NavigationDestination(
-              key: const Key('nav_community'),
-              icon: const Icon(Icons.public_outlined),
-              selectedIcon: const Icon(Icons.public),
-              label: 'nav.community'.tr()),
-          NavigationDestination(
-              key: const Key('nav_account'),
-              icon: const Icon(Icons.person_outline),
-              selectedIcon: const Icon(Icons.person),
-              label: 'nav.account'.tr()),
+      bottomNavigationBar: AppTabBar(
+        index: _index,
+        onSelect: _select,
+        tabs: [
+          for (final (i, (key, label)) in const [
+            ('nav_home', 'nav.home'),
+            ('nav_recipes', 'nav.recipes'),
+            ('nav_plan', 'nav.plan'),
+            ('nav_community', 'nav.community'),
+            ('nav_account', 'nav.account'),
+          ].indexed)
+            AppTab(key: Key(key), icon: appTabIcons[i].$1, activeIcon: appTabIcons[i].$2, label: label.tr()),
         ],
       ),
     );

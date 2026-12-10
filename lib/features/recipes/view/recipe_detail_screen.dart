@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../ui/soft.dart';
+import '../../../app_theme.dart';
 import '../../community/view/share_flow.dart';
 import '../../home/view/widgets/recipe_cover.dart';
 import '../../planner/providers/meal_plan_provider.dart';
@@ -130,131 +132,166 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final seconds = recipeTotalSeconds(recipe);
-    // Không đặt tiêu đề trên thanh trên cùng: tên món (có thể dài, xuống dòng) đã hiện to
-    // ngay dưới ảnh bìa, đặt cả hai chỗ bị lặp.
+    final c = AppleColors.of(context);
+    Route<void> editRoute() => RecipeEditorScreen.route(
+          context,
+          existing: recipe,
+          tagSuggestions: context.read<RecipeListProvider>().availableTags.map((t) => t.label).toList(),
+        );
+    // Bố cục kiểu trang sản phẩm (spec 010): ảnh trong khung bo tròn lớn có nút tròn trắng, thông tin,
+    // ô pastel, thanh "Bắt đầu nấu" dính ở đáy.
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 260,
-            leading: const Padding(padding: EdgeInsets.all(6), child: CircleBack()),
-            actions: [
-              CircleAction(
-                key: const Key('edit_recipe'),
-                tooltip: 'common.edit'.tr(),
-                icon: Icons.edit_outlined,
-                onPressed: () => Navigator.push(
-                  context,
-                  RecipeEditorScreen.route(
-                    context,
-                    existing: recipe,
-                    tagSuggestions: context.read<RecipeListProvider>().availableTags.map((t) => t.label).toList(),
-                  ),
-                ),
-              ),
-              CircleAction(
-                key: const Key('delete_recipe'),
-                tooltip: 'common.delete'.tr(),
-                icon: Icons.delete_outline,
-                onPressed: _confirmDelete,
-              ),
-              const SizedBox(width: 8),
-            ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: RecipeCover(title: recipeDisplayTitle(recipe), imageUrl: recipe.imageUrl, iconSize: 72),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
-            sliver: SliverList.list(
-              children: [
-                Text(recipeDisplayTitle(recipe), style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-                if (recipe.isSyncing)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Row(
-                      key: const Key('detail_syncing'),
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.sync, size: 16, color: theme.colorScheme.primary),
-                        const SizedBox(width: 4),
-                        Text('recipes.syncing'.tr(), style: textTheme.bodySmall),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+      // Chừa vùng thanh trạng thái để nội dung cuộn không đè lên giờ/pin.
+      body: SafeArea(
+        bottom: false,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: Stack(
                   children: [
-                    if (seconds > 0) InfoChip(icon: Icons.schedule, text: formatCookTime(seconds)),
-                    InfoChip(icon: Icons.restaurant, text: 'recipes.n_ingredients'.plural(recipe.ingredients.length)),
-                    InfoChip(icon: Icons.format_list_numbered, text: 'recipes.n_steps'.plural(recipe.steps.length)),
-                    for (final tag in recipe.tags) InfoChip(icon: Icons.sell_outlined, text: tag),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(32),
+                      child: AspectRatio(
+                          aspectRatio: 1.05,
+                          child: RecipeCover(title: recipeDisplayTitle(recipe), imageUrl: recipe.imageUrl, iconSize: 72)),
+                    ),
+                    Positioned(
+                      left: 12,
+                      top: 12,
+                      child: CircleButton(
+                        icon: Icons.arrow_back_rounded,
+                        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                        onPressed: () => Navigator.maybePop(context),
+                      ),
+                    ),
+                    Positioned(
+                      right: 12,
+                      top: 12,
+                      child: Row(children: [
+                        CircleButton(
+                          key: const Key('edit_recipe'),
+                          icon: Icons.edit_outlined,
+                          tooltip: 'common.edit'.tr(),
+                          onPressed: () => Navigator.push(context, editRoute()),
+                        ),
+                        const SizedBox(width: 8),
+                        CircleButton(
+                            key: const Key('delete_recipe'),
+                            icon: Icons.delete_outline_rounded,
+                            tooltip: 'common.delete'.tr(),
+                            onPressed: _confirmDelete),
+                      ]),
+                    ),
                   ],
                 ),
-                if (recipe.note.trim().isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Text(recipe.note, style: textTheme.bodyLarge),
-                ],
-                const SizedBox(height: 16),
-                Text('recipes.f_servings'.tr(), style: textTheme.labelLarge),
-                const SizedBox(height: 4),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ServingsStepper(
-                    value: servings,
-                    onChanged: (value) => setState(() => _viewServings = value),
-                  ),
-                ),
-                if (servings != recipe.baseServings)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text('recipes.servings_original'.plural(recipe.baseServings), style: textTheme.bodySmall),
-                  ),
-                const SizedBox(height: 16),
-                // Từ danh sách chỉ cần 2 chạm để bắt đầu nấu: chọn món rồi bấm nút này.
-                FilledButton.icon(
-                  key: const Key('start_cooking'),
-                  onPressed: () => Navigator.push(context, CookingModeScreen.route(context, recipe, servings: servings)),
-                  icon: const Icon(Icons.play_arrow),
-                  label: Text('recipes.start_cooking'.tr(), style: const TextStyle(fontSize: 18)),
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  key: const Key('add_to_plan'),
-                  onPressed: () => _addToPlan(recipe),
-                  icon: const Icon(Icons.event_available),
-                  label: Text('recipes.add_to_plan'.tr()),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                ),
-                const SizedBox(height: 4),
-                TextButton.icon(
-                  key: const Key('share_recipe'),
-                  onPressed: () => shareRecipe(context, recipe),
-                  icon: const Icon(Icons.public),
-                  label: Text('community.share'.tr()),
-                ),
-                const SizedBox(height: 20),
-                RecipeVideoSection(recipe: recipe),
-                const SizedBox(height: 24),
-                Text('recipes.ingredients'.tr(), style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                IngredientsList(recipe: recipe, languageCode: lang, servings: servings),
-                const SizedBox(height: 24),
-                Text('recipes.steps'.tr(), style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                StepsList(recipe: recipe),
-                if (recipe.legacy != null) ...[
-                  const SizedBox(height: 20),
-                  LegacySection(legacy: recipe.legacy!),
-                ],
-              ],
+              ),
             ),
-          ),
-        ],
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+              sliver: SliverList.list(
+                children: [
+                  if (recipe.tags.isNotEmpty) ...[
+                    Text(recipe.tags.join('  ·  ').toUpperCase(),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: c.indigo)),
+                    const SizedBox(height: 6),
+                  ],
+                  Text(recipeDisplayTitle(recipe), style: textTheme.headlineMedium),
+                  if (recipe.isSyncing)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        key: const Key('detail_syncing'),
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.sync, size: 16, color: c.orange),
+                          const SizedBox(width: 4),
+                          Text('recipes.syncing'.tr(), style: textTheme.bodySmall),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                  // Khẩu phần: nhãn bên trái, nút −/+ bên phải (như chọn số lượng sản phẩm).
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('recipes.f_servings'.tr(), style: textTheme.labelLarge),
+                            if (servings != recipe.baseServings)
+                              Text('recipes.servings_original'.plural(recipe.baseServings), style: textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                      ServingsStepper(value: servings, onChanged: (value) => setState(() => _viewServings = value)),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  // Ô thông tin pastel.
+                  Row(
+                    children: [
+                      Expanded(
+                          child: InfoTile(
+                              emoji: '⏱️',
+                              label: 'recipes.meta_time'.tr(),
+                              value: seconds > 0 ? formatCookTime(seconds) : '—',
+                              color: c.peach)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                          child: InfoTile(
+                              emoji: '🧂', label: 'recipes.tile_ingredients'.tr(), value: '${recipe.ingredients.length}', color: c.mint)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                          child:
+                              InfoTile(emoji: '📝', label: 'recipes.tile_steps'.tr(), value: '${recipe.steps.length}', color: c.lavender)),
+                    ],
+                  ),
+                  if (recipe.note.trim().isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Text(recipe.note, style: textTheme.bodyLarge?.copyWith(color: c.secondaryLabel)),
+                  ],
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('add_to_plan'),
+                          onPressed: () => _addToPlan(recipe),
+                          icon: const Icon(Icons.event_available_rounded, size: 20),
+                          label: Text('recipes.add_to_plan'.tr()),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      CircleButton(
+                          key: const Key('share_recipe'),
+                          icon: Icons.ios_share_rounded,
+                          tooltip: 'community.share'.tr(),
+                          onPressed: () => shareRecipe(context, recipe),
+                          size: 50),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  RecipeVideoSection(recipe: recipe),
+                  SoftSection('recipes.ingredients'.tr(), padding: const EdgeInsets.fromLTRB(2, 24, 0, 10)),
+                  IngredientsList(recipe: recipe, languageCode: lang, servings: servings),
+                  SoftSection('recipes.steps'.tr(), padding: const EdgeInsets.fromLTRB(2, 24, 0, 10)),
+                  StepsList(recipe: recipe),
+                  if (recipe.legacy != null) ...[
+                    const SizedBox(height: 20),
+                    LegacySection(legacy: recipe.legacy!),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      // Thanh dính ở đáy: số người đang nấu + nút Bắt đầu nấu (2 chạm từ danh sách).
+      bottomNavigationBar: CookBar(
+        servings: servings,
+        onStart: () => Navigator.push(context, CookingModeScreen.route(context, recipe, servings: servings)),
       ),
     );
   }

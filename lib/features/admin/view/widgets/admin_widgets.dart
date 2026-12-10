@@ -44,7 +44,7 @@ class _StatCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     return Card(
       margin: EdgeInsets.zero,
-      color: warn ? scheme.errorContainer : scheme.primaryContainer,
+      color: warn ? scheme.errorContainer : scheme.surface,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         child: Column(
@@ -52,8 +52,8 @@ class _StatCard extends StatelessWidget {
             Text(
               '$value',
               style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: warn ? scheme.onErrorContainer : scheme.onPrimaryContainer,
+                fontWeight: FontWeight.w700,
+                color: warn ? scheme.onErrorContainer : scheme.onSurface,
               ),
             ),
             const SizedBox(height: 2),
@@ -61,7 +61,7 @@ class _StatCard extends StatelessWidget {
               label,
               textAlign: TextAlign.center,
               style: theme.textTheme.labelMedium?.copyWith(
-                color: warn ? scheme.onErrorContainer : scheme.onPrimaryContainer,
+                color: warn ? scheme.onErrorContainer : scheme.onSurface,
               ),
             ),
           ],

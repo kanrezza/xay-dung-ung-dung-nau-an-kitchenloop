@@ -107,7 +107,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             sliver: SliverList.list(
               children: [
                 if (badges.isNotEmpty) ...[Wrap(spacing: 6, children: badges), const SizedBox(height: 6)],
-                Text(post.title, style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text(post.title, style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 Text(
                   [mine ? 'community.yours'.tr() : 'community.by'.tr(args: [post.authorName]), postDate(post.createdAt)]

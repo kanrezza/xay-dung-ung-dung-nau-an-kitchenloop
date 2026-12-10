@@ -105,15 +105,15 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final bg = warn ? scheme.errorContainer : scheme.primaryContainer;
-    final fg = warn ? scheme.onErrorContainer : scheme.onPrimaryContainer;
+    final bg = warn ? scheme.errorContainer : scheme.surface;
+    final fg = warn ? scheme.onErrorContainer : scheme.onSurface;
     return Container(
       width: 104,
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
       child: Column(
         children: [
-          Text('$value', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: fg)),
+          Text('$value', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: fg)),
           Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: fg)),
         ],
       ),

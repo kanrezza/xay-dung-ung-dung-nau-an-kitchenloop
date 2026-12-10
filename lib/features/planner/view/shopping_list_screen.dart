@@ -100,33 +100,21 @@ class ShoppingListScreen extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(height: 8),
-                Card(
-                  child: Column(
-                    children: [
-                      for (final item in fromPlan)
-                        ShoppingItemTile(item: item, label: shoppingItemLabel(item, lang), checked: checked.contains(item.key), onToggle: () => shopping.toggle(item.key)),
-                    ],
-                  ),
-                ),
+                for (final item in fromPlan)
+                  ShoppingItemTile(item: item, label: shoppingItemLabel(item, lang), checked: checked.contains(item.key), onToggle: () => shopping.toggle(item.key)),
                 if (extras.isNotEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
                     child: Text('shopping.extra_section'.tr(), style: theme.textTheme.titleSmall),
                   ),
-                  Card(
-                    child: Column(
-                      children: [
-                        for (final item in extras)
-                          ShoppingItemTile(
-                            item: item,
-                            label: shoppingItemLabel(item, lang),
-                            checked: checked.contains(item.key),
-                            onToggle: () => shopping.toggle(item.key),
-                            onDelete: () => shopping.removeExtra(item.extraId!),
-                          ),
-                      ],
+                  for (final item in extras)
+                    ShoppingItemTile(
+                      item: item,
+                      label: shoppingItemLabel(item, lang),
+                      checked: checked.contains(item.key),
+                      onToggle: () => shopping.toggle(item.key),
+                      onDelete: () => shopping.removeExtra(item.extraId!),
                     ),
-                  ),
                 ],
               ],
             ),

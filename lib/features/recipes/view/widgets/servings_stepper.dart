@@ -89,42 +89,52 @@ class _ServingsStepperState extends State<ServingsStepper> {
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton.filledTonal(
-              key: const Key('servings_minus'),
-              icon: const Icon(Icons.remove),
-              onPressed: widget.value > widget.min ? () => _step(-1) : null,
-            ),
-            SizedBox(
-              width: 72,
-              child: TextField(
-                controller: _controller,
-                focusNode: _focus,
-                textAlign: TextAlign.center,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9-]'))],
-                style: Theme.of(context).textTheme.titleLarge,
-                decoration: InputDecoration(
-                  isDense: true,
-                  border: const OutlineInputBorder(),
-                  enabledBorder: _invalid
-                      ? OutlineInputBorder(borderSide: BorderSide(color: Theme.of(context).colorScheme.error))
-                      : null,
-                ),
-                onChanged: _onTyped,
-                onSubmitted: (_) => _revert(),
+        // Viên thuốc trắng − n + (spec 010).
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(30)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton.filledTonal(
+                key: const Key('servings_minus'),
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.remove_rounded, size: 20),
+                onPressed: widget.value > widget.min ? () => _step(-1) : null,
               ),
-            ),
-            IconButton.filledTonal(
-              key: const Key('servings_plus'),
-              icon: const Icon(Icons.add),
-              onPressed: widget.value < widget.max ? () => _step(1) : null,
-            ),
-          ],
+              SizedBox(
+                width: 46,
+                child: TextField(
+                  controller: _controller,
+                  focusNode: _focus,
+                  textAlign: TextAlign.center,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9-]'))],
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    filled: false,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                    border: InputBorder.none,
+                    enabledBorder: _invalid
+                        ? UnderlineInputBorder(borderSide: BorderSide(color: Theme.of(context).colorScheme.error))
+                        : InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
+                  onChanged: _onTyped,
+                  onSubmitted: (_) => _revert(),
+                ),
+              ),
+              IconButton.filledTonal(
+                key: const Key('servings_plus'),
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.add_rounded, size: 20),
+                onPressed: widget.value < widget.max ? () => _step(1) : null,
+              ),
+            ],
+          ),
         ),
         if (_invalid)
           Padding(

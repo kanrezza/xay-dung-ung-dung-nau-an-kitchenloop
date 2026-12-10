@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app_theme.dart';
 import '../../../recipes/view/widgets/recipe_image.dart';
 import '../../data/profile_repository.dart';
 
-/// Ảnh đại diện tròn: ảnh đã tải lên, hoặc chữ cái đầu trên nền chuyển màu cam.
+/// Ảnh đại diện tròn: ảnh đã tải lên, hoặc chữ cái đầu trên nền màu đồng nhạt.
 class UserAvatar extends StatelessWidget {
   const UserAvatar({super.key, required this.profile, this.radius = 24});
 
@@ -13,22 +14,23 @@ class UserAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = radius * 2;
+    final scheme = Theme.of(context).colorScheme;
     final initials = Container(
       key: const Key('avatar_initials'),
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: const [Color(0xFFFFB74D), Color(0xFFEF6C00)],
-        ),
-      ),
+      // Nền màu đồng nhạt, chữ cái có chân màu đồng đậm (spec 008).
+      decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.tertiaryContainer),
       child: Text(
         profile?.initials ?? '',
-        style: TextStyle(color: Colors.white, fontSize: radius * 0.8, fontWeight: FontWeight.w800),
+        style: TextStyle(
+          color: scheme.onTertiaryContainer,
+          fontSize: radius * 0.78,
+          fontWeight: FontWeight.w600,
+          fontFamily: displayFamily,
+          fontFamilyFallback: displayFallback,
+        ),
       ),
     );
     final bytes = profile?.avatarBytes;

@@ -348,7 +348,11 @@
     "starter_done": {
       "one": "Added {} sample recipe",
       "other": "Added {} sample recipes"
-    }
+    },
+    "meta_time": "Time",
+    "tile_ingredients": "Ingredients",
+    "tile_steps": "Steps",
+    "cook_for": "Cooking for"
   },
   "account": {
     "title": "Account",
@@ -490,7 +494,11 @@
     "stat_week": "Meals this week",
     "stat_shopping": "To buy",
     "empty_recipes": "Add your first recipe to start cooking with KitchenLoop.",
-    "add_recipe": "Add recipe"
+    "add_recipe": "Add recipe",
+    "categories": "Categories",
+    "week": "This week",
+    "search_hint": "Search dishes, ingredients…",
+    "cooking_now": "Cooking"
   },
   "planner": {
     "title": "Weekly meal plan",

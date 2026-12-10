@@ -26,49 +26,51 @@ class PostCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final secs = post.steps.fold<int>(0, (sum, s) => sum + (s.durationSec ?? 0));
     final badges = postBadges(post);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        // Chiều cao cố định: Row kéo giãn theo chiều dọc cần giới hạn (thẻ nằm trong danh sách cuộn).
-        child: SizedBox(
-          height: 112,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(width: 112, child: RecipeCover(title: post.title, imageUrl: '', iconSize: 36)),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+    // Thẻ trắng bo góc lớn, ảnh món bo góc bên trái (spec 010).
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: RecipeCover(title: post.title, imageUrl: '', width: 100, height: 100, iconSize: 32),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (badges.isNotEmpty) ...[
-                        Wrap(spacing: 4, children: badges),
-                        const SizedBox(height: 4),
-                      ],
-                      Text(post.title,
-                          maxLines: badges.isEmpty ? 2 : 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
+                      if (badges.isNotEmpty) ...[Wrap(spacing: 4, children: badges), const SizedBox(height: 6)],
+                      Text(
+                        post.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.w700, color: scheme.onSurface),
+                      ),
+                      const SizedBox(height: 6),
                       Row(
                         children: [
-                          Icon(Icons.person_outline, size: 14, color: scheme.onSurfaceVariant),
-                          const SizedBox(width: 4),
                           Flexible(
                             child: Text(
                               isMine ? 'community.yours'.tr() : 'community.by'.tr(args: [post.authorName]),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(color: isMine ? scheme.primary : scheme.onSurfaceVariant),
+                              style: theme.textTheme.bodySmall?.copyWith(color: isMine ? scheme.tertiary : scheme.onSurfaceVariant),
                             ),
                           ),
                           if (post.createdAt != null) Text(' · ${postDate(post.createdAt)}', style: theme.textTheme.bodySmall),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       Text(
                         [
                           if (secs > 0) formatCookTime(secs),
@@ -82,10 +84,9 @@ class PostCard extends StatelessWidget {
                     ],
                   ),
                 ),
-              ),
-              Center(child: LikeButton(post: post, compact: true)),
-              const SizedBox(width: 4),
-            ],
+                LikeButton(post: post, compact: true),
+              ],
+            ),
           ),
         ),
       ),

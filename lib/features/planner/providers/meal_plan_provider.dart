@@ -48,6 +48,9 @@ class MealPlanProvider extends ChangeNotifier {
   WeekPlan get thisWeek => _thisWeek;
 
   /// Món của hôm nay, theo thứ tự bữa.
+  /// Thời điểm hiện tại theo đồng hồ của provider (test truyền vào cố định).
+  DateTime get now => _now();
+
   List<MealEntry> get today {
     final day = dayIndexInWeek(_thisWeekStart, _now());
     if (day < 0) return const [];

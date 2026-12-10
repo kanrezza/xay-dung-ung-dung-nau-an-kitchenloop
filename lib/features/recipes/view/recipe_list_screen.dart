@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../app_theme.dart';
 import '../models/recipe.dart';
 import '../providers/recipe_list_provider.dart';
 import 'recipe_detail_screen.dart';
@@ -109,10 +110,7 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
     _syncSearchField(provider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('recipes.title'.tr()),
-        actions: const [StarterPackButton()],
-      ),
+      appBar: largeTitleAppBar(context, 'recipes.title'.tr(), actions: const [StarterPackButton()]),
       // Danh sách trống đã có nút "Thêm công thức" ở giữa màn hình; không hiện thêm nút nổi.
       floatingActionButton: _showsEmptyState(provider)
           ? null
@@ -166,9 +164,9 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
                   // Lưới 2 cột trên điện thoại, nhiều cột hơn trên máy tính bảng.
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 240,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 0.74,
+                    mainAxisSpacing: 14,
+                    crossAxisSpacing: 14,
+                    childAspectRatio: 0.68,
                   ),
                   itemCount: provider.filteredRecipes.length,
                   itemBuilder: (context, index) {

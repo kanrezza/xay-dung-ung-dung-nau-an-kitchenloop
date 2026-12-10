@@ -101,6 +101,7 @@ void main() {
   test('không có file nào của phiên bản cũ ngoài các file đăng nhập còn dùng', () {
     final keep = {
       'lib/app_theme.dart', // giao diện chung của KitchenLoop, không phải mã cũ
+      'lib/ui/soft.dart', // thành phần giao diện mềm mại dùng chung (spec 010), không phải mã cũ
       'lib/main.dart',
       'lib/firebase_options.dart',
       'lib/models/user_model.dart',

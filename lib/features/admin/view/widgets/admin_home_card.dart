@@ -56,7 +56,7 @@ class _AdminHomeCardState extends State<AdminHomeCard> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('admin.home_title'.tr(),
-                                style: TextStyle(color: scheme.onPrimary, fontWeight: FontWeight.w800, fontSize: 16)),
+                                style: TextStyle(color: scheme.onPrimary, fontWeight: FontWeight.w700, fontSize: 16)),
                             Text(
                               snap.hasData
                                   ? '${'admin.home_pending'.plural(pending)} · ${'admin.home_visible'.plural(visible)}'
@@ -70,7 +70,7 @@ class _AdminHomeCardState extends State<AdminHomeCard> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(color: scheme.error, borderRadius: BorderRadius.circular(12)),
-                          child: Text('$pending', style: TextStyle(color: scheme.onError, fontWeight: FontWeight.w800)),
+                          child: Text('$pending', style: TextStyle(color: scheme.onError, fontWeight: FontWeight.w700)),
                         ),
                       Icon(Icons.chevron_right, color: scheme.onPrimary),
                     ],

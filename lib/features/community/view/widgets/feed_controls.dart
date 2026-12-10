@@ -77,7 +77,7 @@ class FeaturedStrip extends StatelessWidget {
           child: Row(children: [
             Icon(Icons.star, size: 20, color: theme.colorScheme.primary),
             const SizedBox(width: 6),
-            Text('community.featured'.tr(), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            Text('community.featured'.tr(), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           ]),
         ),
         SizedBox(
@@ -111,7 +111,7 @@ class FeaturedStrip extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                             ),
-                            Icon(Icons.favorite, size: 14, color: Colors.red.shade400),
+                            Icon(Icons.favorite, size: 14, color: Theme.of(context).colorScheme.error),
                             Text(' ${post.likeCount}', style: theme.textTheme.bodySmall),
                           ]),
                         ),

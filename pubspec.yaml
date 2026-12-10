@@ -45,3 +45,14 @@ flutter:
     - images/
     - assets/langs/
     - assets/images/dishes/
+  # Be Vietnam Pro (giấy phép OFL, xem assets/fonts/OFL-BeVietnamPro.txt) — font chính của giao diện (spec 010).
+  fonts:
+    - family: BeVietnamPro
+      fonts:
+        - asset: assets/fonts/BeVietnamPro-Regular.ttf
+        - asset: assets/fonts/BeVietnamPro-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/BeVietnamPro-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BeVietnamPro-Bold.ttf
+          weight: 700

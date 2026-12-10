@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../app_theme.dart';
 import '../../home/view/widgets/recipe_cover.dart';
 import '../../recipes/models/recipe.dart';
 import '../../recipes/providers/recipe_list_provider.dart';
@@ -53,7 +54,7 @@ class MealPlanScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<MealPlanProvider>();
     final recipes = {for (final r in context.watch<RecipeListProvider>().recipes) r.id: r};
-    final today = dayIndexInWeek(provider.weekStart, (now ?? DateTime.now)());
+    final today = dayIndexInWeek(provider.weekStart, now?.call() ?? provider.now);
     final header = WeekHeader(
       weekStart: provider.weekStart,
       isThisWeek: provider.isThisWeek,
@@ -69,7 +70,7 @@ class MealPlanScreen extends StatelessWidget {
               bottom: PreferredSize(preferredSize: const Size.fromHeight(48), child: header),
             ),
       body: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         itemCount: 7,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, day) => _DayCard(
@@ -112,36 +113,36 @@ class _DayCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final count = plan.entries.where((e) => e.day == day).length;
-    return Card(
-      color: isToday ? scheme.primaryContainer.withValues(alpha: 0.35) : null,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: isToday ? BorderSide(color: scheme.primary, width: 1.5) : BorderSide.none,
+    final c = AppleColors.of(context);
+    // Mỗi ngày một thẻ trắng bo góc lớn; hôm nay có viền đen và viên nhãn cam (spec 010).
+    return Container(
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(22),
+        border: isToday ? Border.all(color: c.ink, width: 1.5) : null,
       ),
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+        padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Text('planner.day_$day'.tr(), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text('planner.day_$day'.tr(), style: theme.textTheme.titleLarge),
                 const SizedBox(width: 8),
-                Text(shortDate(dayOfWeek(weekStart, day)), style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                Text(shortDate(dayOfWeek(weekStart, day)), style: theme.textTheme.bodySmall),
                 if (isToday) ...[
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(10)),
-                    child: Text('planner.today'.tr(), style: TextStyle(color: scheme.onPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(color: c.peach, borderRadius: BorderRadius.circular(12)),
+                    child: Text('planner.today'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: scheme.onTertiaryContainer)),
                   ),
                 ],
                 const Spacer(),
                 if (count > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Text('planner.week_count'.plural(count), style: theme.textTheme.bodySmall),
-                  ),
+                  Padding(padding: const EdgeInsets.only(right: 8), child: Text('planner.week_count'.plural(count), style: theme.textTheme.bodySmall)),
               ],
             ),
             for (final slot in MealSlot.values)
@@ -207,7 +208,12 @@ class _SlotRow extends StatelessWidget {
                 for (final e in entries) _EntryTile(entry: e, recipe: recipes[e.recipeId], onRemove: () => onRemove(e.id)),
                 TextButton.icon(
                   key: Key('add_${day}_${slot.name}'),
-                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    foregroundColor: scheme.onSurfaceVariant,
+                    textStyle: theme.textTheme.bodyMedium,
+                  ),
                   onPressed: onAdd,
                   icon: const Icon(Icons.add, size: 18),
                   label: Text('planner.add'.tr()),
@@ -230,12 +236,10 @@ class _EntryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final deleted = recipe == null;
-    return Card(
+    return Material(
       key: Key('entry_${entry.id}'),
-      margin: const EdgeInsets.only(bottom: 6),
-      color: theme.colorScheme.surface,
+      color: Colors.transparent,
       child: ListTile(
         dense: true,
         contentPadding: const EdgeInsets.only(left: 8),
@@ -244,7 +248,7 @@ class _EntryTile extends StatelessWidget {
           imageUrl: recipe?.imageUrl ?? '',
           width: 40,
           height: 40,
-          borderRadius: 10,
+          borderRadius: 12,
           iconSize: 18,
         ),
         title: Text(

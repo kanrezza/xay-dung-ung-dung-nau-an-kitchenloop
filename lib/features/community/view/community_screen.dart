@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../app_theme.dart';
 import '../providers/community_provider.dart';
 import '../models/community_post.dart';
 import 'post_detail_screen.dart';
@@ -51,7 +52,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
       items = [
         for (final post in posts)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: PostCard(
               key: Key('post_${post.id}'),
               post: post,
@@ -62,7 +63,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
       ];
     }
     return Scaffold(
-      appBar: AppBar(title: Text('community.title'.tr())),
+      appBar: largeTitleAppBar(context, 'community.title'.tr()),
       body: Column(
         children: [
           Padding(

@@ -81,7 +81,7 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
               const SizedBox(height: 8),
               Card(
                 child: c.topPosts.isEmpty
-                    ? ListTile(leading: const Icon(Icons.favorite_border), title: Text('admin.o_top_empty'.tr()))
+                    ? ListTile(leading: Icon(Icons.favorite_border), title: Text('admin.o_top_empty'.tr()))
                     : Column(children: [
                         for (final (i, post) in c.topPosts.indexed)
                           ListTile(
@@ -90,7 +90,7 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
                             title: Text(post.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                             subtitle: Text('community.by'.tr(args: [post.authorName])),
                             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Icon(Icons.favorite, size: 16, color: Colors.red.shade400),
+                              Icon(Icons.favorite, size: 16, color: Theme.of(context).colorScheme.error),
                               Text(' ${post.likeCount}'),
                             ]),
                             onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => PostDetailScreen(post: post))),
@@ -119,7 +119,7 @@ class _Kpi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final bg = warn ? scheme.errorContainer : scheme.surfaceContainerHigh;
+    final bg = warn ? scheme.errorContainer : scheme.surface;
     final fg = warn ? scheme.onErrorContainer : scheme.onSurface;
     return Material(
       color: bg,
@@ -134,7 +134,7 @@ class _Kpi extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Icon(icon, size: 20, color: warn ? fg : scheme.primary),
-              Text('$value', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: fg)),
+              Text('$value', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: fg)),
               Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: fg, height: 1.15)),
             ],
           ),

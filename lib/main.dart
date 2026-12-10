@@ -178,6 +178,7 @@ class MyApp extends StatelessWidget {
           locale: context.locale,
 
           debugShowCheckedModeBanner: false,
+          scrollBehavior: const AppScrollBehavior(),
           title: 'KitchenLoop',
           theme: buildAppTheme(),
           darkTheme: buildAppTheme(brightness: Brightness.dark),

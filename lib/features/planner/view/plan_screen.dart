@@ -1,5 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+
+import '../../../app_theme.dart';
 
 import 'meal_plan_screen.dart';
 import 'shopping_list_screen.dart';
@@ -42,14 +45,35 @@ class _PlanScreenState extends State<PlanScreen> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('plan.title'.tr()),
-        bottom: TabBar(
-          controller: _tabs,
-          tabs: [
-            Tab(key: const Key('plan_tab_meals'), icon: const Icon(Icons.calendar_month_outlined), text: 'plan.tab_meals'.tr()),
-            Tab(key: const Key('plan_tab_shopping'), icon: const Icon(Icons.shopping_cart_outlined), text: 'plan.tab_shopping'.tr()),
-          ],
+      appBar: largeTitleAppBar(
+        context,
+        'plan.title'.tr(),
+        // Hai tab con dạng thanh chọn phân đoạn kiểu iOS (spec 008).
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(48),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: AnimatedBuilder(
+              animation: _tabs,
+              builder: (context, _) => SizedBox(
+                width: double.infinity,
+                child: CupertinoSlidingSegmentedControl<int>(
+                  groupValue: _tabs.index,
+                  onValueChanged: (v) => _tabs.animateTo(v ?? 0),
+                  children: {
+                    0: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text('plan.tab_meals'.tr(), key: const Key('plan_tab_meals')),
+                    ),
+                    1: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text('plan.tab_shopping'.tr(), key: const Key('plan_tab_shopping')),
+                    ),
+                  },
+                ),
+              ),
+            ),
+          ),
         ),
       ),
       body: TabBarView(

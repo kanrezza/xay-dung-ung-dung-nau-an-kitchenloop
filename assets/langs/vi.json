@@ -342,7 +342,11 @@
     "starter_done": {
       "one": "Đã thêm {} công thức mẫu",
       "other": "Đã thêm {} công thức mẫu"
-    }
+    },
+    "meta_time": "Thời gian",
+    "tile_ingredients": "Nguyên liệu",
+    "tile_steps": "Số bước",
+    "cook_for": "Nấu cho"
   },
   "account": {
     "title": "Tài khoản",
@@ -484,7 +488,11 @@
     "stat_week": "Món tuần này",
     "stat_shopping": "Cần mua",
     "empty_recipes": "Thêm công thức đầu tiên để bắt đầu nấu cùng KitchenLoop.",
-    "add_recipe": "Thêm công thức"
+    "add_recipe": "Thêm công thức",
+    "categories": "Danh mục",
+    "week": "Tuần này",
+    "search_hint": "Tìm món, nguyên liệu…",
+    "cooking_now": "Đang nấu"
   },
   "planner": {
     "title": "Thực đơn tuần",

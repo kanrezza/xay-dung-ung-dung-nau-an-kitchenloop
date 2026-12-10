@@ -1,9 +1,12 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../app_theme.dart';
+import '../../../../ui/soft.dart';
 import '../../../recipes/domain/quantity_parser.dart';
 import '../../domain/shopping_builder.dart';
 
+/// Băng tiến độ đi chợ: nền pastel, emoji giỏ hàng, thanh tiến độ cam (spec 010).
 class ShoppingProgress extends StatelessWidget {
   const ShoppingProgress({super.key, required this.bought, required this.total});
 
@@ -13,37 +16,44 @@ class ShoppingProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = AppleColors.of(context);
     final done = bought == total;
-    return Card(
-      color: done ? theme.colorScheme.tertiaryContainer : theme.colorScheme.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(done ? Icons.check_circle : Icons.shopping_basket_outlined),
-                const SizedBox(width: 8),
-                Text(
+    return SoftCard(
+      color: done ? c.mint : c.butter,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(done ? '✅' : '🛒', style: const TextStyle(fontSize: 22)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
                   done ? 'shopping.all_done'.tr() : 'shopping.progress'.tr(args: ['$bought', '$total']),
                   key: const Key('shopping_progress'),
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: total == 0 ? 0 : bought / total,
+              minHeight: 8,
+              backgroundColor: c.card.withValues(alpha: 0.7),
+              color: done ? c.green : c.ink,
             ),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(value: total == 0 ? 0 : bought / total, minHeight: 8),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
+/// Một món cần mua: thẻ trắng, ô emoji pastel, tên và món dùng nó, ô tick tròn (spec 010).
 class ShoppingItemTile extends StatelessWidget {
   const ShoppingItemTile({super.key, required this.item, required this.label, required this.checked, required this.onToggle, this.onDelete});
 
@@ -56,26 +66,51 @@ class ShoppingItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    return CheckboxListTile(
-      key: Key('item_${item.key}'),
-      value: checked,
-      onChanged: (_) => onToggle(),
-      controlAffinity: ListTileControlAffinity.leading,
-      title: Text(
-        label,
-        style: TextStyle(
-          decoration: checked ? TextDecoration.lineThrough : null,
-          color: checked ? muted : null,
-          fontWeight: FontWeight.w600,
+    final c = AppleColors.of(context);
+    final tint = c.pastels[item.name.hashCode.abs() % c.pastels.length];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: SoftCard(
+        key: Key('item_${item.key}'),
+        onTap: onToggle,
+        padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
+        child: Row(
+          children: [
+            Opacity(
+              opacity: checked ? 0.5 : 1,
+              child: Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(16)),
+                alignment: Alignment.center,
+                child: Text(ingredientEmoji(item.name), style: const TextStyle(fontSize: 26)),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      decoration: checked ? TextDecoration.lineThrough : null,
+                      color: checked ? c.secondaryLabel : c.label,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                  if (item.sources.isNotEmpty)
+                    Text('shopping.from'.tr(args: [item.sources.join(', ')]), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+            if (onDelete != null)
+              IconButton(icon: Icon(Icons.delete_outline_rounded, color: c.secondaryLabel), tooltip: 'common.delete'.tr(), onPressed: onDelete),
+            Checkbox(value: checked, onChanged: (_) => onToggle()),
+          ],
         ),
       ),
-      subtitle: item.sources.isEmpty
-          ? null
-          : Text('shopping.from'.tr(args: [item.sources.join(', ')]), maxLines: 2, overflow: TextOverflow.ellipsis),
-      secondary: onDelete == null
-          ? null
-          : IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'common.delete'.tr(), onPressed: onDelete),
     );
   }
 }

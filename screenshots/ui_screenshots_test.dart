@@ -13,6 +13,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:btl_ltdd/features/admin/models/admin_user.dart';
 import 'package:btl_ltdd/features/admin/providers/admin_status_provider.dart';
 import 'package:btl_ltdd/features/community/providers/announcement_provider.dart';
 import 'package:btl_ltdd/app_theme.dart';
@@ -79,6 +80,22 @@ Future<void> _loadFonts() async {
   await roboto.load();
   final icons = FontLoader('MaterialIcons')..addFont(font('MaterialIcons-Regular.otf'));
   await icons.load();
+  // Tiêu đề có chân (spec 008): trên Android là Noto Serif; ảnh chụp dùng Georgia có sẵn của macOS.
+  const georgia = '/System/Library/Fonts/Supplemental';
+  final serifFont = FontLoader('serif')
+    ..addFont(File('$georgia/Georgia.ttf').readAsBytes().then(ByteData.sublistView))
+    ..addFont(File('$georgia/Georgia Bold.ttf').readAsBytes().then(ByteData.sublistView));
+  await serifFont.load();
+  // Font chính (spec 010): Be Vietnam Pro đóng trong asset của app.
+  final display = FontLoader('BeVietnamPro');
+  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+    display.addFont(rootBundle.load('assets/fonts/BeVietnamPro-$w.ttf'));
+  }
+  await display.load();
+  // Icon kiểu iOS (spec 008): font của gói cupertino_icons, có sẵn trong asset của bản test.
+  final cupertino = FontLoader('packages/cupertino_icons/CupertinoIcons')
+    ..addFont(rootBundle.load('packages/cupertino_icons/assets/CupertinoIcons.ttf'));
+  await cupertino.load();
 }
 
 // ----------------------------------------------------------------- dữ liệu mẫu
@@ -224,7 +241,7 @@ Future<void> _pump(WidgetTester tester, _Env env, Widget home, {String locale = 
               Provider<CommunityRepository>.value(value: env.community),
               ChangeNotifierProvider(create: (_) => CommunityProvider(repository: env.community, recipes: env.repo)),
               ChangeNotifierProvider(create: (_) => AnnouncementProvider(repository: env.community)),
-              ChangeNotifierProvider(create: (_) => AdminStatusProvider(repository: env.admin)),
+              ChangeNotifierProvider(create: (_) => AdminStatusProvider(repository: _NoTokenStream(env.admin))),
               Provider<PlannerRepository>.value(value: env.planner),
               ChangeNotifierProvider(create: (_) => ProfileProvider(repository: FakeProfileRepository())),
               ChangeNotifierProvider(create: (_) => ThemeModeProvider()),
@@ -238,6 +255,7 @@ Future<void> _pump(WidgetTester tester, _Env env, Widget home, {String locale = 
               key: _shotKey,
               child: MaterialApp(
                 debugShowCheckedModeBanner: false,
+                scrollBehavior: const AppScrollBehavior(),
                 theme: buildAppTheme(brightness: brightness),
                 localizationsDelegates: context.localizationDelegates,
                 supportedLocales: context.supportedLocales,
@@ -318,7 +336,12 @@ void main() {
     final env = _Env();
     await _seed(env.db);
     await _pump(tester, env, list());
-    await tester.ensureVisible(find.byKey(const Key('tag_chip_mon sinh vien')));
+    // Dải thẻ cuộn ngang chỉ dựng chip đang thấy: cuộn tới chip cần bấm.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('tag_chip_mon sinh vien')),
+      120,
+      scrollable: find.ancestor(of: find.byKey(const Key('tag_chip_nhanh')), matching: find.byType(Scrollable)).first,
+    );
     await _settle(tester);
     await tester.tap(find.byKey(const Key('tag_chip_mon sinh vien')));
     await _settle(tester);
@@ -772,4 +795,27 @@ void main() {
     expect(const Ingredient(id: 'x', name: 'x').validate(), isEmpty);
     expect(const RecipeStep(id: 'x', order: 1, text: 'x').validate(), isEmpty);
   });
+}
+
+
+/// MockFirebaseAuth không có idTokenChanges(): ảnh chụp dùng tài khoản thường (không phải quản trị viên).
+class _NoTokenStream implements AdminRepository {
+  _NoTokenStream(this._inner);
+
+  final AdminRepository _inner;
+
+  @override
+  String? get currentUid => _inner.currentUid;
+
+  @override
+  Future<bool> isCurrentUserAdmin() async => false;
+
+  @override
+  Stream<bool> watchIsAdmin() => Stream.value(false);
+
+  @override
+  Stream<List<AdminUser>> watchUsers() => _inner.watchUsers();
+
+  @override
+  Future<void> setLocked(String uid, bool locked) => _inner.setLocked(uid, locked);
 }

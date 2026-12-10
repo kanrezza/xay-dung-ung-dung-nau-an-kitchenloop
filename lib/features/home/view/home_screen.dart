@@ -2,8 +2,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../app_theme.dart';
+import '../../../ui/soft.dart';
 import '../../account/providers/profile_provider.dart';
-import '../../account/view/widgets/user_avatar.dart';
 import '../../admin/view/widgets/admin_home_card.dart';
 import '../../community/view/widgets/announcement_banner.dart';
 import '../../planner/domain/shopping_builder.dart';
@@ -17,6 +18,7 @@ import '../../recipes/view/cooking_mode_screen.dart';
 import '../../recipes/view/recipe_detail_screen.dart';
 import '../../recipes/view/recipe_editor_screen.dart';
 import 'shell_destination.dart';
+import 'widgets/home_header.dart';
 import 'widgets/home_sections.dart';
 
 /// Trang chủ: lời chào, số liệu nhanh, món hôm nay, nấu tiếp, gợi ý.
@@ -42,10 +44,24 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late Future<List<CookingSession>> _sessions;
 
+  /// Đã cuộn khỏi đầu trang: hiện nền sau thanh trạng thái để chữ giờ/pin không đè lên nội dung.
+  final _scroll = ScrollController();
+  bool _scrolled = false;
+
   @override
   void initState() {
     super.initState();
     _sessions = context.read<CookingSessionStore>().loadAll();
+    _scroll.addListener(() {
+      final scrolled = _scroll.hasClients && _scroll.offset > 12;
+      if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   @override
@@ -64,7 +80,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openDetail(String id) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => RecipeDetailScreen(recipeId: id)));
 
-
   Future<void> _continue(Recipe recipe) async {
     await Navigator.push(context, CookingModeScreen.route(context, recipe));
     if (mounted) setState(() => _sessions = context.read<CookingSessionStore>().loadAll());
@@ -73,16 +88,18 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final now = (widget.now ?? DateTime.now)();
     final recipeList = context.watch<RecipeListProvider>();
     final plan = context.watch<MealPlanProvider>();
+    // Cùng đồng hồ với thực đơn (test truyền vào cố định), để lời chào và "hôm nay" khớp nhau.
+    final now = widget.now?.call() ?? plan.now;
     final recipes = {for (final r in recipeList.recipes) r.id: r};
     final today = plan.today;
     final weekCount = plan.thisWeek.entries.length;
     // "Cần mua": các dòng chưa tick của tuần này (trạng thái đi chợ chỉ biết khi đang xem tuần này).
     final shopping = context.watch<ShoppingProvider>();
     final checked = shopping.weekStart == plan.thisWeekStart ? shopping.state.checked : const <String>{};
-    final toBuy = buildShoppingList(plan: plan.thisWeek, recipes: recipes, extras: shopping.weekStart == plan.thisWeekStart ? shopping.state.extras : const [])
+    final toBuy = buildShoppingList(
+            plan: plan.thisWeek, recipes: recipes, extras: shopping.weekStart == plan.thisWeekStart ? shopping.state.extras : const [])
         .items
         .where((i) => !checked.contains(i.key))
         .length;
@@ -92,162 +109,179 @@ class _HomeScreenState extends State<HomeScreen> {
       ...recipeList.recipes.where((r) => planned.contains(r.id)),
     ].take(8).toList();
 
+    final c = AppleColors.of(context);
+    final profile = context.watch<ProfileProvider>().profile;
+    final categories = recipeList.availableTags.take(10).toList();
+
     return Scaffold(
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () async => setState(() => _sessions = context.read<CookingSessionStore>().loadAll()),
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(_greeting(now),
-                              key: const Key('home_greeting'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-                          Text('home.subtitle'.tr(), style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                        ],
+      body: Stack(
+        children: [
+          RefreshIndicator(
+            onRefresh: () async => setState(() => _sessions = context.read<CookingSessionStore>().loadAll()),
+            child: ListView(
+              controller: _scroll,
+              padding: EdgeInsets.zero,
+              children: [
+                // --- Đầu trang chuyển màu cam đào: ảnh đại diện, lời chào, câu hỏi lớn, món đang nấu, tìm kiếm ---
+                HomeHeader(
+                  greeting: _greeting(now),
+                  profile: profile,
+                  onOpenAccount: () => widget.onOpen(ShellDestination.account),
+                  onAddRecipe: () => Navigator.push(context, RecipeEditorScreen.route(context)),
+                  onSearch: () => widget.onOpen(ShellDestination.recipes),
+                  cooking: FutureBuilder<List<CookingSession>>(
+                    future: _sessions,
+                    builder: (context, snap) {
+                      final active = [
+                        for (final s in snap.data ?? const <CookingSession>[])
+                          if (recipes[s.recipeId] != null) (s, recipes[s.recipeId]!),
+                      ];
+                      if (active.isEmpty) return const SizedBox(height: 4);
+                      final (session, recipe) = active.first;
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: CookingNowCard(
+                            key: Key('continue_${recipe.id}'), recipe: recipe, session: session, onTap: () => _continue(recipe)),
+                      );
+                    },
+                  ),
+                ),
+                // Thông báo chung và lối vào quản trị (spec 007); tự ẩn khi không có / không phải quản trị viên.
+                const AnnouncementBanner(padding: EdgeInsets.fromLTRB(20, 16, 20, 0)),
+                const AdminHomeCard(),
+
+                // --- Danh mục: thẻ công thức, ô emoji pastel; bấm để lọc ở tab Công thức ---
+                if (categories.isNotEmpty) ...[
+                  SectionTitle('home.categories'.tr(),
+                      action: 'home.see_all'.tr(), onAction: () => widget.onOpen(ShellDestination.recipes)),
+                  SizedBox(
+                    height: 100,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: categories.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 6),
+                      itemBuilder: (context, i) {
+                        final tag = categories[i];
+                        return PastelTile(
+                          key: Key('category_${tag.key}'),
+                          emoji: categoryEmoji(tag.label),
+                          label: tag.label,
+                          color: c.pastels[i % c.pastels.length],
+                          onTap: () {
+                            final list = context.read<RecipeListProvider>()..clearFilters();
+                            list.toggleTag(tag.key);
+                            widget.onOpen(ShellDestination.recipes);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+
+                // --- Hôm nay ăn gì ---
+                SectionTitle('home.today'.tr(), action: 'home.plan_now'.tr(), onAction: () => widget.onOpen(ShellDestination.planner)),
+                if (today.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: SoftCard(
+                      key: const Key('today_empty'),
+                      onTap: () => widget.onOpen(ShellDestination.planner),
+                      child: Row(children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(color: c.lavender, borderRadius: BorderRadius.circular(16)),
+                          alignment: Alignment.center,
+                          child: const Text('🗓️', style: TextStyle(fontSize: 26)),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(child: Text('home.today_empty'.tr(), style: theme.textTheme.bodyLarge)),
+                        Icon(Icons.chevron_right_rounded, color: c.gray),
+                      ]),
+                    ),
+                  )
+                else
+                  SizedBox(
+                    height: 210,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      itemCount: today.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      itemBuilder: (context, i) => TodayMealTile(
+                        key: Key('today_${today[i].id}'),
+                        entry: today[i],
+                        recipe: recipes[today[i].recipeId],
+                        onTap: recipes[today[i].recipeId] == null ? null : () => _openDetail(today[i].recipeId),
                       ),
                     ),
-                    InkWell(
-                      key: const Key('open_account'),
-                      customBorder: const CircleBorder(),
-                      onTap: () => widget.onOpen(ShellDestination.account),
-                      child: UserAvatar(profile: context.watch<ProfileProvider>().profile, radius: 22),
-                    ),
-                  ],
-                ),
-              ),
-              // Thông báo chung và lối vào quản trị (spec 007); tự ẩn khi không có / không phải quản trị viên.
-              const AnnouncementBanner(),
-              const AdminHomeCard(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                // Ba ô luôn cao bằng nhau dù nhãn dài ngắn khác nhau.
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                          child: StatTile(
-                              key: const Key('stat_recipes'),
-                              icon: Icons.menu_book,
-                              value: recipeList.recipes.length,
-                              label: 'home.stat_recipes'.tr(),
-                              onTap: () => widget.onOpen(ShellDestination.recipes))),
-                      const SizedBox(width: 8),
-                      Expanded(
-                          child: StatTile(
-                              key: const Key('stat_week'),
-                              icon: Icons.calendar_month,
-                              value: weekCount,
-                              label: 'home.stat_week'.tr(),
-                              onTap: () => widget.onOpen(ShellDestination.planner))),
-                      const SizedBox(width: 8),
-                      Expanded(
-                          child: StatTile(
-                              key: const Key('stat_shopping'),
-                              icon: Icons.shopping_basket,
-                              value: toBuy,
-                              label: 'home.stat_shopping'.tr(),
-                              onTap: () => widget.onOpen(ShellDestination.shopping))),
-                    ],
                   ),
-                ),
-              ),
-              FutureBuilder<List<CookingSession>>(
-                future: _sessions,
-                builder: (context, snap) {
-                  final active = [
-                    for (final s in snap.data ?? const <CookingSession>[])
-                      if (recipes[s.recipeId] != null) (s, recipes[s.recipeId]!),
-                  ];
-                  if (active.isEmpty) return const SizedBox.shrink();
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SectionTitle('home.continue'.tr()),
-                      for (final (session, recipe) in active.take(3))
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                          child: ContinueCookingCard(
-                              key: Key('continue_${recipe.id}'), recipe: recipe, session: session, onTap: () => _continue(recipe)),
-                        ),
-                    ],
-                  );
-                },
-              ),
-              SectionTitle('home.today'.tr(), action: 'home.plan_now'.tr(), onAction: () => widget.onOpen(ShellDestination.planner)),
-              if (today.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Card(
-                    child: ListTile(
-                      key: const Key('today_empty'),
-                      leading: const Icon(Icons.event_note),
-                      title: Text('home.today_empty'.tr()),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => widget.onOpen(ShellDestination.planner),
-                    ),
-                  ),
-                )
-              else
-                for (final e in today)
+
+                // --- Gợi ý ---
+                if (suggestions.isEmpty) ...[
+                  SectionTitle('home.suggestions'.tr()),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: TodayMealTile(
-                      key: Key('today_${e.id}'),
-                      entry: e,
-                      recipe: recipes[e.recipeId],
-                      onTap: recipes[e.recipeId] == null ? null : () => _openDetail(e.recipeId),
-                    ),
-                  ),
-              if (suggestions.isEmpty) ...[
-                SectionTitle('home.suggestions'.tr()),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: SoftCard(
                       child: Column(
                         children: [
-                          Text('home.empty_recipes'.tr(), textAlign: TextAlign.center),
-                          const SizedBox(height: 12),
+                          const Text('🍳', style: TextStyle(fontSize: 40)),
+                          const SizedBox(height: 8),
+                          Text('home.empty_recipes'.tr(), textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+                          const SizedBox(height: 14),
                           FilledButton.icon(
                             key: const Key('home_add_recipe'),
                             onPressed: () => Navigator.push(context, RecipeEditorScreen.route(context)),
-                            icon: const Icon(Icons.add),
+                            icon: const Icon(Icons.add_rounded),
                             label: Text('home.add_recipe'.tr()),
                           ),
                         ],
                       ),
                     ),
                   ),
-                ),
-              ] else ...[
-                SectionTitle('home.suggestions'.tr(), action: 'home.see_all'.tr(), onAction: () => widget.onOpen(ShellDestination.recipes)),
-                SizedBox(
-                  height: 210,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: suggestions.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 12),
-                    itemBuilder: (context, i) => SuggestionCard(
-                      key: Key('suggest_${suggestions[i].id}'),
-                      recipe: suggestions[i],
-                      onTap: () => _openDetail(suggestions[i].id),
+                ] else ...[
+                  SectionTitle('home.suggestions'.tr(),
+                      action: 'home.see_all'.tr(), onAction: () => widget.onOpen(ShellDestination.recipes)),
+                  SizedBox(
+                    height: 250,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      itemCount: suggestions.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      itemBuilder: (context, i) => SuggestionCard(
+                        key: Key('suggest_${suggestions[i].id}'),
+                        recipe: suggestions[i],
+                        tint: c.pastels[i % c.pastels.length],
+                        onTap: () => _openDetail(suggestions[i].id),
+                      ),
                     ),
                   ),
-                ),
+                ],
+
+                // --- Tuần này: ba ô số liệu pastel ---
+                SectionTitle('home.week'.tr()),
+                WeekStats(week: weekCount, toBuy: toBuy, recipes: recipeList.recipes.length, onOpen: widget.onOpen),
+                const SizedBox(height: 24),
               ],
-            ],
+            ),
           ),
-        ),
+          // Nền sau thanh trạng thái, chỉ hiện khi đã cuộn.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.paddingOf(context).top,
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: _scrolled ? 1 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: ColoredBox(color: c.groupedBackground),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -41,8 +41,12 @@ nữa đã được xoá khỏi repo.
   tài khoản, ghim bài nổi bật, đăng thông báo chung cho mọi người.
 - Admin vẫn không đọc được công thức riêng của ai.
 
-Ngoài ra: đăng nhập bằng email, tab Tài khoản (ảnh đại diện, tên, đổi mật khẩu), giao diện sáng/tối,
-tiếng Việt và tiếng Anh, xem công thức và nấu được cả khi mất mạng.
+Giao diện kiểu "hiện đại mềm mại": thẻ trắng bo góc lớn, ô pastel có emoji, thanh tab đen dạng viên thuốc,
+nút đen bo tròn, font Be Vietnam Pro; chuyển màn và cuộn kiểu iOS; có chế độ tối. Món mẫu có sẵn ảnh, người
+dùng tự thêm ảnh cho món của mình (ảnh nén lưu trong Firestore).
+
+Ngoài ra: đăng nhập bằng email, tab Tài khoản (ảnh đại diện, tên, đổi mật khẩu), tiếng Việt và tiếng Anh,
+xem công thức và nấu được cả khi mất mạng.
 
 ## Chạy thử
 
@@ -136,6 +140,9 @@ code. Mỗi tính năng có một thư mục trong `specs/`:
 | [005](specs/005-account-tab/spec.md) | Tab Tài khoản, ảnh đại diện |
 | [006](specs/006-recipe-video/spec.md) | Video hướng dẫn nấu |
 | [007](specs/007-community-admin-upgrade/spec.md) | Thả tim, bài nổi bật, thông báo chung, bảng quản trị |
+| [008](specs/008-apple-style-ui/spec.md) | Giao diện phong cách Apple |
+| [009](specs/009-editorial-redesign/spec.md) | Giao diện kiểu tạp chí, ảnh món thật |
+| [010](specs/010-soft-modern-ui/spec.md) | Giao diện hiện đại mềm mại, font Be Vietnam Pro |
 
 Còn muốn làm thêm: tủ lạnh (nhập đồ đang có để gợi ý món) và thống kê calo, chi tiêu theo tuần.
 
@@ -143,6 +150,10 @@ Còn muốn làm thêm: tủ lạnh (nhập đồ đang có để gợi ý món)
 
 - Ý tưởng danh sách đi chợ và thực đơn lấy từ [KitchenOwl](https://github.com/TomBursch/kitchenowl), phần đổi
   khẩu phần lấy ý từ [Mealie](https://docs.mealie.io/). Chỉ tham khảo cách làm, không chép code.
+- Ảnh món mẫu lấy từ [Wikimedia Commons](https://commons.wikimedia.org) theo giấy phép CC0, CC BY và CC BY-SA;
+  tên tác giả và giấy phép từng ảnh ở [assets/images/dishes/CREDITS.md](assets/images/dishes/CREDITS.md).
+- Font [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) theo giấy phép SIL Open Font License
+  ([assets/fonts/OFL-BeVietnamPro.txt](assets/fonts/OFL-BeVietnamPro.txt)).
 - Có dùng công cụ AI hỗ trợ khi viết code, test và tài liệu; mình đã đọc lại và chạy thử toàn bộ.
   <!-- TODO(tác giả): ghi tên người bạn cùng lớp có bài làm được tham khảo và xác nhận đã được người đó đồng ý
        trước khi đưa repo lên công khai. Nếu giảng viên có quy định về việc tham khảo bài khác, hãy làm theo. -->

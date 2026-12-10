@@ -29,7 +29,7 @@ class LikeButton extends StatelessWidget {
     final provider = context.watch<CommunityProvider>();
     final mine = post.authorId == provider.currentUid;
     final liked = post.isLikedBy(provider.currentUid);
-    final color = liked ? Colors.red.shade400 : Theme.of(context).colorScheme.onSurfaceVariant;
+    final color = liked ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onSurfaceVariant;
     final icon = Icon(liked ? Icons.favorite : Icons.favorite_border, color: color, size: compact ? 22 : 24);
     final onTap = mine ? null : () => _toggle(context);
     final tooltip = (liked ? 'community.unlike' : 'community.like').tr();
