@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart'; // 1. MỚI THÊM: Import thư viện
 
@@ -103,7 +102,7 @@ class MyApp extends StatelessWidget {
           create: (_) => FirestoreRecipeRepository(
             firestore: FirebaseFirestore.instance,
             auth: FirebaseAuth.instance,
-            storage: FirebaseStorage.instance,
+            // Không truyền Storage: ảnh công thức lưu trong Firestore (Cloud Storage cần gói trả phí).
           ),
         ),
         // Chuyển công thức dạng cũ (foods) sang dạng có cấu trúc, một lần cho mỗi tài khoản.

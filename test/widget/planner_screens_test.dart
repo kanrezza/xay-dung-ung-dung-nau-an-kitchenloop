@@ -136,18 +136,18 @@ void main() {
 
   group('ảnh minh hoạ theo loại món', () {
     test('chọn theo từ khoá xuất hiện sớm nhất trong tên', () {
-      expect(dishStyleFor('Thịt kho trứng').icon, Icons.outdoor_grill);
-      expect(dishStyleFor('Trứng chiên hành').icon, Icons.egg_alt);
-      expect(dishStyleFor('Canh chua cá lóc').icon, Icons.soup_kitchen);
-      expect(dishStyleFor('Phở bò').icon, Icons.ramen_dining);
-      expect(dishStyleFor('Gà rán giòn').icon, Icons.kebab_dining);
-      expect(dishStyleFor('Salad ức gà').icon, Icons.eco);
+      expect(dishStyleFor('Thịt kho trứng').icon, Icons.outdoor_grill_outlined);
+      expect(dishStyleFor('Trứng chiên hành').icon, Icons.egg_alt_outlined);
+      expect(dishStyleFor('Canh chua cá lóc').icon, Icons.soup_kitchen_outlined);
+      expect(dishStyleFor('Phở bò').icon, Icons.ramen_dining_outlined);
+      expect(dishStyleFor('Gà rán giòn').icon, Icons.kebab_dining_outlined);
+      expect(dishStyleFor('Salad ức gà').icon, Icons.eco_outlined);
     });
 
     test('từ khoá dài thắng khi cùng vị trí; không khớp thì dùng ảnh mặc định', () {
-      expect(dishStyleFor('Mì Ý sốt bò').icon, Icons.dinner_dining);
-      expect(dishStyleFor('Cà phê sữa đá').icon, Icons.local_cafe);
-      expect(dishStyleFor('Món bí mật').icon, Icons.restaurant);
+      expect(dishStyleFor('Mì Ý sốt bò').icon, Icons.dinner_dining_outlined);
+      expect(dishStyleFor('Cà phê sữa đá').icon, Icons.local_cafe_outlined);
+      expect(dishStyleFor('Món bí mật').icon, Icons.restaurant_outlined);
     });
   });
 

@@ -1,29 +1,32 @@
 import 'package:flutter/material.dart';
 
+import '../../../recipes/domain/dish_photos.dart';
 import '../../../recipes/domain/text_normalizer.dart';
 import '../../../recipes/view/widgets/recipe_image.dart';
 
 /// Loại món, đoán từ tên để chọn ảnh minh hoạ khi công thức chưa có ảnh.
+/// Tông trầm, gần màu nguyên liệu thật (spec 008): [tone] là nền, [ink] là màu icon nét mảnh.
 class DishStyle {
-  const DishStyle(this.icon, this.colors);
+  const DishStyle(this.icon, this.tone, this.ink);
 
   final IconData icon;
-  final List<Color> colors;
+  final Color tone;
+  final Color ink;
 }
 
 const _styles = <String, DishStyle>{
-  'soup': DishStyle(Icons.soup_kitchen, [Color(0xFFFF8A65), Color(0xFFE64A19)]),
-  'noodle': DishStyle(Icons.ramen_dining, [Color(0xFFFFCA28), Color(0xFFF57C00)]),
-  'egg': DishStyle(Icons.egg_alt, [Color(0xFFFFF176), Color(0xFFFBC02D)]),
-  'fish': DishStyle(Icons.set_meal, [Color(0xFF4FC3F7), Color(0xFF0277BD)]),
-  'chicken': DishStyle(Icons.kebab_dining, [Color(0xFFFFB74D), Color(0xFFE65100)]),
-  'meat': DishStyle(Icons.outdoor_grill, [Color(0xFFE57373), Color(0xFFB71C1C)]),
-  'salad': DishStyle(Icons.eco, [Color(0xFFAED581), Color(0xFF388E3C)]),
-  'rice': DishStyle(Icons.rice_bowl, [Color(0xFFBCAAA4), Color(0xFF6D4C41)]),
-  'dessert': DishStyle(Icons.cake, [Color(0xFFF48FB1), Color(0xFFC2185B)]),
-  'pasta': DishStyle(Icons.dinner_dining, [Color(0xFFFFD54F), Color(0xFFEF6C00)]),
-  'drink': DishStyle(Icons.local_cafe, [Color(0xFFA1887F), Color(0xFF4E342E)]),
-  'default': DishStyle(Icons.restaurant, [Color(0xFFFFB74D), Color(0xFFEF6C00)]),
+  'soup': DishStyle(Icons.soup_kitchen_outlined, Color(0xFFEAD7CA), Color(0xFF8E5A3F)),
+  'noodle': DishStyle(Icons.ramen_dining_outlined, Color(0xFFEFE3C9), Color(0xFF85672F)),
+  'egg': DishStyle(Icons.egg_alt_outlined, Color(0xFFF1E8CC), Color(0xFF86743A)),
+  'fish': DishStyle(Icons.set_meal_outlined, Color(0xFFD6E0E5), Color(0xFF4B6675)),
+  'chicken': DishStyle(Icons.kebab_dining_outlined, Color(0xFFEEDAC6), Color(0xFF8C5E3B)),
+  'meat': DishStyle(Icons.outdoor_grill_outlined, Color(0xFFE9D2CC), Color(0xFF884A40)),
+  'salad': DishStyle(Icons.eco_outlined, Color(0xFFD8E2D3), Color(0xFF4E6A4A)),
+  'rice': DishStyle(Icons.rice_bowl_outlined, Color(0xFFE7E0D4), Color(0xFF6C6153)),
+  'dessert': DishStyle(Icons.cake_outlined, Color(0xFFEFD9DC), Color(0xFF8A5060)),
+  'pasta': DishStyle(Icons.dinner_dining_outlined, Color(0xFFECDFC2), Color(0xFF80643A)),
+  'drink': DishStyle(Icons.local_cafe_outlined, Color(0xFFE3D8CE), Color(0xFF5C4A3D)),
+  'default': DishStyle(Icons.restaurant_outlined, Color(0xFFE9E3D9), Color(0xFF6B6155)),
 };
 
 /// Từ khoá (đã bỏ dấu) → loại món.
@@ -60,7 +63,7 @@ DishStyle dishStyleFor(String title) {
   return _styles[best]!;
 }
 
-/// Ảnh bìa công thức: ảnh thật nếu có, nếu không thì nền chuyển màu + biểu tượng theo loại món.
+/// Ảnh bìa công thức: ảnh thật nếu có, nếu không thì nền tông trầm + icon nét mảnh theo loại món.
 class RecipeCover extends StatelessWidget {
   const RecipeCover({
     super.key,
@@ -82,6 +85,10 @@ class RecipeCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = dishStyleFor(title);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Chế độ tối: cùng tông nhưng trầm hẳn xuống, icon sáng lên.
+    final tone = dark ? Color.lerp(style.tone, Colors.black, 0.72)! : style.tone;
+    final ink = dark ? Color.lerp(style.ink, Colors.white, 0.35)! : style.ink;
     final illustration = ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
       child: Container(
@@ -89,21 +96,18 @@ class RecipeCover extends StatelessWidget {
         width: width,
         height: height,
         decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: style.colors),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color.lerp(tone, Colors.white, dark ? 0.04 : 0.25)!, tone],
+          ),
         ),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -iconSize * 0.35,
-              bottom: -iconSize * 0.35,
-              child: Icon(style.icon, size: iconSize * 2.2, color: Colors.white.withValues(alpha: 0.18)),
-            ),
-            Center(child: Icon(style.icon, size: iconSize, color: Colors.white)),
-          ],
-        ),
+        child: Center(child: Icon(style.icon, size: iconSize, color: ink.withValues(alpha: 0.75))),
       ),
     );
-    if (imageUrl.isEmpty) return illustration;
-    return RecipeImage(url: imageUrl, width: width, height: height, borderRadius: borderRadius, fallback: illustration);
+    // Chưa có ảnh: dùng ảnh món mẫu có sẵn trong app nếu tên khớp (spec 009).
+    final url = imageUrl.isNotEmpty ? imageUrl : (dishPhotoFor(title) ?? '');
+    if (url.isEmpty) return illustration;
+    return RecipeImage(url: url, width: width, height: height, borderRadius: borderRadius, fallback: illustration);
   }
 }

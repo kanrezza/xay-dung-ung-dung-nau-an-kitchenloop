@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -15,6 +16,19 @@ export 'recipe_exceptions.dart';
 
 /// Truy cập dữ liệu công thức của người dùng hiện tại. Giao diện chỉ được gọi
 /// qua lớp này, không gọi Firebase trực tiếp (Constitution IV).
+/// Ảnh quá lớn để lưu trong công thức (document Firestore tối đa 1 MB).
+class ImageTooLargeException implements Exception {}
+
+/// Giới hạn ảnh lưu trong công thức (~240 KB, base64 làm dài thêm 4/3).
+const maxInlineImageBytes = 240000;
+
+/// Byte ảnh JPEG/PNG → `data:image/...;base64,...`; quá [maxInlineImageBytes] thì báo lỗi.
+String inlineImageData(List<int> bytes) {
+  if (bytes.length > maxInlineImageBytes) throw ImageTooLargeException();
+  final png = bytes.length > 4 && bytes[0] == 0x89 && bytes[1] == 0x50;
+  return 'data:image/${png ? 'png' : 'jpeg'};base64,${base64Encode(bytes)}';
+}
+
 abstract class RecipeRepository {
   /// Công thức của người dùng hiện tại, mới sửa nhất trước. Lấy từ bộ nhớ đệm
   /// khi offline. Chưa đăng nhập → danh sách rỗng.
@@ -190,7 +204,8 @@ class FirestoreRecipeRepository implements RecipeRepository {
   Future<String> uploadImage(File file, {required String recipeId}) async {
     final uid = _requireUid();
     final storage = _storage;
-    if (storage == null) throw StateError('FirestoreRecipeRepository chưa được cấu hình FirebaseStorage');
+    // Cloud Storage cần gói trả phí: không cấu hình thì lưu ảnh (đã nén khi chọn) thẳng trong công thức.
+    if (storage == null) return inlineImageData(await file.readAsBytes());
 
     // Dùng đường dẫn foods/{uid}/... vì Storage rules hiện có đã cho phép chủ sở hữu ghi ảnh ở đó.
     final ref = storage.ref('foods/$uid/recipes/$recipeId/${DateTime.now().millisecondsSinceEpoch}.jpg');

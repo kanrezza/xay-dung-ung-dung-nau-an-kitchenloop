@@ -17,8 +17,10 @@ Future<String?> pickAndUploadImage(BuildContext context) async {
 
   final picked = await ImagePicker().pickImage(
     source: ImageSource.gallery,
-    maxWidth: 1600,
-    imageQuality: 85,
+    // Ảnh được lưu thẳng trong công thức: nén còn ~100 KB.
+    maxWidth: 1080,
+    maxHeight: 1080,
+    imageQuality: 68,
   );
   if (picked == null) return null;
 

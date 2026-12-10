@@ -1,5 +1,10 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+
+import '../../domain/dish_photos.dart';
 
 /// Ảnh của công thức/bước nấu, có lưu cache trên đĩa nên xem lại được khi mất
 /// mạng. Có vòng quay khi đang tải và biểu tượng thay thế khi tải lỗi (ví dụ
@@ -41,9 +46,16 @@ class RecipeImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final broken = fallback ?? _box(context, Icon(Icons.broken_image_outlined, size: 40, color: scheme.onSurfaceVariant));
     final Widget content = url.isEmpty
         ? (fallback ?? _box(context, Icon(Icons.restaurant_menu, color: scheme.onSurfaceVariant)))
-        : LayoutBuilder(
+        // Ảnh có sẵn trong app (ảnh món mẫu) và ảnh người dùng lưu thẳng trong công thức (data URI).
+        : url.startsWith(assetImagePrefix) || url.startsWith('assets/')
+            ? Image.asset(url.replaceFirst(assetImagePrefix, ''),
+                width: width, height: height, fit: fit, errorBuilder: (_, __, ___) => broken)
+            : url.startsWith('data:image/')
+                ? _InlineImage(url: url, width: width, height: height, fit: fit, fallback: broken)
+                : LayoutBuilder(
             // Giải mã ảnh đúng cỡ hiển thị (× mật độ điểm ảnh) thay vì ảnh gốc tới 1600 px:
             // đỡ tốn bộ nhớ và đỡ giật khi cuộn danh sách nhiều ảnh.
             builder: (context, constraints) {
@@ -65,5 +77,41 @@ class RecipeImage extends StatelessWidget {
             },
           );
     return ClipRRect(borderRadius: BorderRadius.circular(borderRadius), child: content);
+  }
+}
+
+/// Ảnh người dùng lưu thẳng trong công thức dạng `data:image/jpeg;base64,...` (không cần Cloud Storage).
+/// Giải mã base64 một lần rồi giữ trong bộ nhớ đệm nhỏ để lưới công thức cuộn mượt.
+class _InlineImage extends StatelessWidget {
+  const _InlineImage({required this.url, required this.fit, required this.fallback, this.width, this.height});
+
+  final String url;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final Widget fallback;
+
+  static final _cache = <int, Uint8List>{};
+
+  static Uint8List? _decode(String url) {
+    final key = Object.hash(url.length, url.hashCode);
+    final hit = _cache[key];
+    if (hit != null) return hit;
+    final i = url.indexOf(';base64,');
+    if (i < 0) return null;
+    try {
+      final bytes = base64Decode(url.substring(i + 8));
+      if (_cache.length > 40) _cache.remove(_cache.keys.first);
+      return _cache[key] = bytes;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = _decode(url);
+    if (bytes == null) return fallback;
+    return Image.memory(bytes, width: width, height: height, fit: fit, gaplessPlayback: true, errorBuilder: (_, __, ___) => fallback);
   }
 }
