@@ -1,3 +1,6 @@
+import 'package:btl_ltdd/features/recipes/models/ingredient.dart';
+import 'package:btl_ltdd/features/pantry/models/pantry_item.dart';
+import 'package:btl_ltdd/features/pantry/providers/pantry_provider.dart';
 import 'package:btl_ltdd/features/admin/data/admin_repository.dart';
 import 'package:btl_ltdd/features/admin/providers/admin_status_provider.dart';
 import 'package:btl_ltdd/features/community/providers/announcement_provider.dart';
@@ -31,6 +34,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/cooking_fakes.dart';
 import '../support/community_fakes.dart';
+import '../support/pantry_fakes.dart';
 import '../support/planner_fakes.dart';
 import '../support/profile_fakes.dart';
 
@@ -45,6 +49,7 @@ void main() {
   final week = DateTime(2026, 11, 9);
   late FakeFirebaseFirestore db;
   late FakePlannerRepository planner;
+  late FakePantryRepository pantry;
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
@@ -54,6 +59,7 @@ void main() {
   setUp(() async {
     db = FakeFirebaseFirestore();
     planner = FakePlannerRepository();
+    pantry = FakePantryRepository();
     Future<void> recipe(String id, String title, int servings, List<Map<String, dynamic>> ings) =>
         db.collection('recipes').doc(id).set({
           'ownerId': 'alice',
@@ -100,6 +106,7 @@ void main() {
                 Provider<CommunityRepository>.value(value: FakeCommunityRepository()),
                 ChangeNotifierProvider(create: (ctx) => CommunityProvider(repository: ctx.read<CommunityRepository>(), recipes: repo)),
                 ChangeNotifierProvider(create: (ctx) => AnnouncementProvider(repository: ctx.read<CommunityRepository>())),
+                ChangeNotifierProvider(create: (_) => PantryProvider(repository: pantry, now: () => now)),
                 Provider<AdminRepository>.value(value: StubAdminRepository()),
                 ChangeNotifierProvider(create: (ctx) => AdminStatusProvider(repository: ctx.read<AdminRepository>())),
                 ChangeNotifierProvider(create: (_) => ProfileProvider(repository: FakeProfileRepository())),
@@ -251,5 +258,60 @@ void main() {
     await settle(tester);
     expect(planner.shopping[week]!.extras.single.name, 'Giấy bạc');
     expect(find.text('2 cuộn Giấy bạc'), findsOneWidget);
+  });
+
+  group('tủ lạnh (spec 011)', () {
+    testWidgets('thêm nhanh, gộp món, gợi ý món đủ đồ, xoá', (tester) async {
+      await pumpShell(tester, tab: ShellDestination.fridge);
+      expect(find.byKey(const Key('fridge_empty')), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('fridge_quick')), '3 quả trứng');
+      await tester.tap(find.byKey(const Key('fridge_add')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('fridge_quick')), 'hành lá');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+      expect(pantry.state.items.map((i) => i.name), ['trứng', 'hành lá']);
+      expect(find.text('3 quả trứng'), findsOneWidget);
+      // "Trứng chiên" cần trứng + hành lá: đủ đồ; "Thịt kho trứng" thiếu thịt ba chỉ.
+      expect(find.byKey(const Key('fridge_suggest_tc')), findsOneWidget);
+      expect(find.byKey(const Key('fridge_suggest_tk')), findsOneWidget);
+      expect(find.text('Đủ đồ'), findsOneWidget);
+      expect(find.text('Thiếu: thịt ba chỉ'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('fridge_quick')), '2 quả Trứng');
+      await tester.tap(find.byKey(const Key('fridge_add')));
+      await settle(tester);
+      expect(find.text('5 quả trứng'), findsOneWidget, reason: 'cùng tên và đơn vị thì cộng dồn');
+
+      final id = pantry.state.items.firstWhere((i) => i.name == 'hành lá').id;
+      await tester.tap(find.byKey(Key('pantry_delete_$id')));
+      await settle(tester);
+      expect(pantry.state.items.map((i) => i.name), ['trứng']);
+    });
+
+    testWidgets('nhãn hạn dùng: hết hạn, còn N ngày; băng nhắc món sắp hết hạn', (tester) async {
+      pantry.state = PantryState(items: [
+        PantryItem(ingredient: const Ingredient(id: 'a', name: 'sữa'), expiresOn: DateTime(2026, 11, 12)),
+        PantryItem(ingredient: const Ingredient(id: 'b', name: 'đậu phụ'), expiresOn: DateTime(2026, 11, 9)),
+      ]);
+      await pumpShell(tester, tab: ShellDestination.fridge);
+      expect(find.text('Hết hạn'), findsOneWidget);
+      expect(find.text('Còn 1 ngày'), findsOneWidget);
+      expect(find.text('2 món sắp hoặc đã hết hạn, nấu sớm nhé.'), findsOneWidget);
+    });
+
+    testWidgets('đi chợ: đồ đã mua vào tủ lạnh đúng một lần', (tester) async {
+      planner.weeks[week] = WeekPlan(weekStart: week, entries: const [
+        MealEntry(id: 'e1', day: 2, slot: MealSlot.dinner, recipeId: 'tc', title: 'Trứng chiên', servings: 1),
+      ]);
+      planner.shopping[week] = const ShoppingState(checked: {'trung|quả'});
+      await pumpShell(tester, tab: ShellDestination.shopping);
+      expect(find.text('Cho 1 món đã mua vào tủ lạnh'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('shopping_to_fridge')));
+      await settle(tester);
+      expect(pantry.state.items.single.name, 'Trứng');
+      expect(pantry.state.items.single.ingredient.quantity, 2);
+      expect(find.byKey(const Key('shopping_to_fridge')), findsNothing, reason: 'đã chuyển rồi thì ẩn nút');
+    });
   });
 }

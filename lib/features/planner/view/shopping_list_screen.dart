@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../recipes/domain/quantity_parser.dart';
 import '../../recipes/providers/recipe_list_provider.dart';
+import '../../pantry/view/widgets/pantry_widgets.dart';
 import '../domain/shopping_builder.dart';
+import '../domain/week.dart';
 import '../providers/meal_plan_provider.dart';
 import '../providers/shopping_provider.dart';
 import 'widgets/shopping_widgets.dart';
@@ -91,6 +93,8 @@ class ShoppingListScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               children: [
                 ShoppingProgress(bought: bought, total: total),
+                // Đồ đã mua vào tủ lạnh (spec 011).
+                ToFridgeButton(weekKey: weekKey(shopping.weekStart ?? plan.weekStart), bought: result.items.where((i) => checked.contains(i.key)).toList()),
                 if (result.missingRecipes.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),

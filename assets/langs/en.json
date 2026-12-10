@@ -498,7 +498,8 @@
     "categories": "Categories",
     "week": "This week",
     "search_hint": "Search dishes, ingredients…",
-    "cooking_now": "Cooking"
+    "cooking_now": "Cooking",
+    "from_fridge": "Cook from your fridge"
   },
   "planner": {
     "title": "Weekly meal plan",
@@ -551,11 +552,57 @@
     "from": "For: {}",
     "missing": "Couldn't count ingredients for: {} (recipe deleted).",
     "all_done": "All bought!",
-    "err_save": "Couldn't save, please try again."
+    "err_save": "Couldn't save, please try again.",
+    "to_fridge": {
+      "one": "Put {} bought item in the fridge",
+      "other": "Put {} bought items in the fridge"
+    },
+    "to_fridge_done": {
+      "one": "{} item added to the fridge",
+      "other": "{} items added to the fridge"
+    }
   },
   "plan": {
     "title": "Plan",
     "tab_meals": "Meals",
-    "tab_shopping": "Shopping"
+    "tab_shopping": "Shopping",
+    "tab_fridge": "Fridge"
+  },
+  "fridge": {
+    "quick_hint": "Add: 3 eggs, 500 g pork…",
+    "add": "Add to fridge",
+    "add_detailed": "Add with expiry date",
+    "edit_title": "Fridge item",
+    "f_name": "Name",
+    "f_quantity": "Quantity",
+    "f_unit": "Unit",
+    "f_expiry": "Pick expiry date",
+    "clear_expiry": "Remove expiry date",
+    "err_quantity": "Invalid quantity",
+    "err_save": "Couldn't save the fridge, try again.",
+    "expired": "Expired",
+    "days_left": {
+      "one": "{} day left",
+      "other": "{} days left"
+    },
+    "expires_on": "Best before {}",
+    "expiring_banner": {
+      "one": "{} item is expiring or expired, cook it soon.",
+      "other": "{} items are expiring or expired, cook them soon."
+    },
+    "empty": "Your fridge is empty. Add what you have to get dish ideas.",
+    "suggest": "Cook from your fridge",
+    "no_suggest": "No recipes match your fridge yet.",
+    "items": {
+      "one": "In the fridge ({})",
+      "other": "In the fridge ({})"
+    },
+    "ready": "Ready",
+    "ready_hint": "You have everything",
+    "missing_n": {
+      "one": "{} missing",
+      "other": "{} missing"
+    },
+    "missing": "Missing: {}"
   }
 }

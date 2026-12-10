@@ -196,6 +196,22 @@ service cloud.firestore {
       allow delete: if ownWeekDoc(listId) && resource.data.ownerId == request.auth.uid;
     }
 
+    // ===================== TỦ LẠNH (spec 011) =====================
+    // Mỗi người một tài liệu, id = uid; chỉ chủ tài khoản (không bị khoá) đọc/ghi.
+    match /pantries/{uid} {
+      allow get: if signedIn() && notLocked() && uid == request.auth.uid;
+      allow create, update: if signedIn() && notLocked() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['ownerId', 'items', 'imported', 'updatedAt'])
+        && request.resource.data.ownerId == uid
+        && request.resource.data.items is list
+        && request.resource.data.items.size() <= 300
+        && request.resource.data.get('imported', []) is list
+        && request.resource.data.get('imported', []).size() <= 1000
+        && request.resource.data.updatedAt == request.time;
+      allow list: if false;
+      allow delete: if signedIn() && uid == request.auth.uid;
+    }
+
     // ===================== CỘNG ĐỒNG (spec 004) =====================
     // Kiểm duyệt TỰ ĐỘNG ở đây (không chỉ ở ứng dụng). Các mẫu regex khớp với
     // lib/features/community/domain/moderation.dart (có test kiểm tra).

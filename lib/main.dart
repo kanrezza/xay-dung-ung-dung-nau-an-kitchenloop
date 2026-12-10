@@ -18,6 +18,8 @@ import 'features/admin/providers/admin_status_provider.dart';
 import 'features/community/data/community_repository.dart';
 import 'features/community/providers/announcement_provider.dart';
 import 'features/community/providers/community_provider.dart';
+import 'features/pantry/data/pantry_repository.dart';
+import 'features/pantry/providers/pantry_provider.dart';
 import 'features/planner/data/planner_repository.dart';
 import 'features/planner/providers/meal_plan_provider.dart';
 import 'features/planner/providers/shopping_provider.dart';
@@ -127,6 +129,11 @@ class MyApp extends StatelessWidget {
           create: (ctx) => ShoppingProvider(repository: ctx.read<PlannerRepository>()),
           update: (_, plan, shopping) => shopping!..attachWeek(plan.weekStart),
         ),
+        // Tủ lạnh và gợi ý món (spec 011).
+        Provider<PantryRepository>(
+          create: (_) => FirestorePantryRepository(firestore: FirebaseFirestore.instance, auth: FirebaseAuth.instance),
+        ),
+        ChangeNotifierProvider(create: (ctx) => PantryProvider(repository: ctx.read<PantryRepository>())),
         // Video hướng dẫn (spec 006): nén rồi cắt mẩu lưu trong Firestore.
         Provider<VideoRepository>(
           create: (_) => FirestoreVideoRepository(firestore: FirebaseFirestore.instance, auth: FirebaseAuth.instance),

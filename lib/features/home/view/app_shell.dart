@@ -35,7 +35,7 @@ class _AppShellState extends State<AppShell> {
   static int _tabOf(ShellDestination d) => switch (d) {
         ShellDestination.home => 0,
         ShellDestination.recipes => 1,
-        ShellDestination.planner || ShellDestination.shopping => 2,
+        ShellDestination.planner || ShellDestination.shopping || ShellDestination.fridge => 2,
         ShellDestination.community => 3,
         ShellDestination.account => 4,
       };
@@ -45,7 +45,7 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     _index = _tabOf(widget.initial);
     _visited.add(_index);
-    _planTab = ValueNotifier(widget.initial == ShellDestination.shopping ? 1 : 0);
+    _planTab = ValueNotifier(switch (widget.initial) { ShellDestination.shopping => 1, ShellDestination.fridge => 2, _ => 0 });
   }
 
   @override
@@ -63,6 +63,7 @@ class _AppShellState extends State<AppShell> {
   void _open(ShellDestination d) {
     if (d == ShellDestination.planner) _planTab.value = 0;
     if (d == ShellDestination.shopping) _planTab.value = 1;
+    if (d == ShellDestination.fridge) _planTab.value = 2;
     _select(_tabOf(d));
   }
 

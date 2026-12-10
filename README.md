@@ -29,6 +29,13 @@ nữa đã được xoá khỏi repo.
 - Danh sách đi chợ tự gộp nguyên liệu của cả tuần (g với kg, ml với lít được cộng chung), tick món đã mua,
   thêm được món lẻ.
 
+**Tủ lạnh**
+- Ghi lại đồ đang có bằng một dòng gõ nhanh ("3 quả trứng") hoặc form có hạn dùng; món trùng tự cộng dồn.
+- Đồ sắp hết hạn (còn ≤ 2 ngày) và đã hết hạn được đánh dấu.
+- Gợi ý món nấu được từ tủ: món đủ đồ trước, món thiếu 1–2 thứ sau (ghi rõ thiếu gì), ưu tiên món dùng đồ
+  sắp hết hạn; gia vị cơ bản coi như luôn có. Gợi ý hiện ở mục Tủ lạnh và ở Trang chủ.
+- Đồ đã tick ở danh sách đi chợ chuyển vào tủ bằng một nút, không bị cộng hai lần.
+
 **Cộng đồng**
 - Chia sẻ công thức, người khác bấm lưu về sổ của họ (thành bản riêng, sửa thoải mái).
 - Thả tim, xếp bài theo mới nhất hoặc nhiều tim nhất, lọc theo thẻ.
@@ -143,8 +150,9 @@ code. Mỗi tính năng có một thư mục trong `specs/`:
 | [008](specs/008-apple-style-ui/spec.md) | Giao diện phong cách Apple |
 | [009](specs/009-editorial-redesign/spec.md) | Giao diện kiểu tạp chí, ảnh món thật |
 | [010](specs/010-soft-modern-ui/spec.md) | Giao diện hiện đại mềm mại, font Be Vietnam Pro |
+| [011](specs/011-fridge-suggestions/spec.md) | Tủ lạnh và gợi ý món (giai đoạn 3) |
 
-Còn muốn làm thêm: tủ lạnh (nhập đồ đang có để gợi ý món) và thống kê calo, chi tiêu theo tuần.
+Còn muốn làm thêm: thống kê calo, chi tiêu theo tuần (giai đoạn 4).
 
 ## Tham khảo
 

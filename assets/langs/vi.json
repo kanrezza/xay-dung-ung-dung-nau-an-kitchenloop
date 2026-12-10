@@ -492,7 +492,8 @@
     "categories": "Danh mục",
     "week": "Tuần này",
     "search_hint": "Tìm món, nguyên liệu…",
-    "cooking_now": "Đang nấu"
+    "cooking_now": "Đang nấu",
+    "from_fridge": "Nấu từ tủ lạnh"
   },
   "planner": {
     "title": "Thực đơn tuần",
@@ -543,11 +544,57 @@
     "from": "Cho: {}",
     "missing": "Không tính được nguyên liệu cho: {} (công thức đã bị xoá).",
     "all_done": "Đã mua đủ rồi!",
-    "err_save": "Không lưu được, hãy thử lại."
+    "err_save": "Không lưu được, hãy thử lại.",
+    "to_fridge": {
+      "one": "Cho {} món đã mua vào tủ lạnh",
+      "other": "Cho {} món đã mua vào tủ lạnh"
+    },
+    "to_fridge_done": {
+      "one": "Đã cho {} món vào tủ lạnh",
+      "other": "Đã cho {} món vào tủ lạnh"
+    }
   },
   "plan": {
     "title": "Kế hoạch",
     "tab_meals": "Thực đơn",
-    "tab_shopping": "Đi chợ"
+    "tab_shopping": "Đi chợ",
+    "tab_fridge": "Tủ lạnh"
+  },
+  "fridge": {
+    "quick_hint": "Thêm đồ: 3 quả trứng, 500 g thịt…",
+    "add": "Thêm vào tủ",
+    "add_detailed": "Thêm có hạn dùng",
+    "edit_title": "Món trong tủ lạnh",
+    "f_name": "Tên",
+    "f_quantity": "Số lượng",
+    "f_unit": "Đơn vị",
+    "f_expiry": "Chọn hạn dùng",
+    "clear_expiry": "Bỏ hạn dùng",
+    "err_quantity": "Số lượng không hợp lệ",
+    "err_save": "Chưa lưu được tủ lạnh, hãy thử lại.",
+    "expired": "Hết hạn",
+    "days_left": {
+      "one": "Còn {} ngày",
+      "other": "Còn {} ngày"
+    },
+    "expires_on": "HSD {}",
+    "expiring_banner": {
+      "one": "{} món sắp hoặc đã hết hạn, nấu sớm nhé.",
+      "other": "{} món sắp hoặc đã hết hạn, nấu sớm nhé."
+    },
+    "empty": "Tủ lạnh trống. Thêm đồ đang có để nhận gợi ý món nấu được ngay.",
+    "suggest": "Nấu được từ tủ lạnh",
+    "no_suggest": "Chưa có món nào hợp với đồ trong tủ.",
+    "items": {
+      "one": "Trong tủ ({})",
+      "other": "Trong tủ ({})"
+    },
+    "ready": "Đủ đồ",
+    "ready_hint": "Có đủ nguyên liệu",
+    "missing_n": {
+      "one": "Thiếu {}",
+      "other": "Thiếu {}"
+    },
+    "missing": "Thiếu: {}"
   }
 }

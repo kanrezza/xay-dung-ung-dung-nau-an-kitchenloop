@@ -4,10 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../../../app_theme.dart';
 
+import '../../pantry/view/fridge_screen.dart';
 import 'meal_plan_screen.dart';
 import 'shopping_list_screen.dart';
 
-/// Tab Kế hoạch (spec 005): hai tab con Thực đơn | Đi chợ, dùng chung tuần đang xem.
+/// Tab Kế hoạch (spec 005, 011): ba tab con Thực đơn | Đi chợ | Tủ lạnh.
 class PlanScreen extends StatefulWidget {
   const PlanScreen({super.key, required this.subTab, this.now});
 
@@ -20,7 +21,7 @@ class PlanScreen extends StatefulWidget {
 }
 
 class _PlanScreenState extends State<PlanScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 2, vsync: this, initialIndex: widget.subTab.value);
+  late final TabController _tabs = TabController(length: 3, vsync: this, initialIndex: widget.subTab.value);
 
   @override
   void initState() {
@@ -69,6 +70,10 @@ class _PlanScreenState extends State<PlanScreen> with SingleTickerProviderStateM
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Text('plan.tab_shopping'.tr(), key: const Key('plan_tab_shopping')),
                     ),
+                    2: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text('plan.tab_fridge'.tr(), key: const Key('plan_tab_fridge')),
+                    ),
                   },
                 ),
               ),
@@ -81,6 +86,7 @@ class _PlanScreenState extends State<PlanScreen> with SingleTickerProviderStateM
         children: [
           MealPlanScreen(embedded: true, now: widget.now),
           ShoppingListScreen(embedded: true, onOpenPlanner: () => _tabs.animateTo(0)),
+          const FridgeScreen(),
         ],
       ),
     );

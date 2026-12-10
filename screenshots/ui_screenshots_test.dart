@@ -13,6 +13,8 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:btl_ltdd/features/pantry/data/pantry_repository.dart';
+import 'package:btl_ltdd/features/pantry/providers/pantry_provider.dart';
 import 'package:btl_ltdd/features/admin/models/admin_user.dart';
 import 'package:btl_ltdd/features/admin/providers/admin_status_provider.dart';
 import 'package:btl_ltdd/features/community/providers/announcement_provider.dart';
@@ -199,6 +201,7 @@ class _Env {
     firestore: db,
     auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'alice', customClaim: {'admin': true})),
   );
+  late final pantry = FirestorePantryRepository(firestore: db, auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'alice')));
   final store = CookingSessionStore(uidGetter: () => 'alice');
   final notifier = FakeTimerNotifier();
   final awake = FakeScreenAwake();
@@ -241,6 +244,7 @@ Future<void> _pump(WidgetTester tester, _Env env, Widget home, {String locale = 
               Provider<CommunityRepository>.value(value: env.community),
               ChangeNotifierProvider(create: (_) => CommunityProvider(repository: env.community, recipes: env.repo)),
               ChangeNotifierProvider(create: (_) => AnnouncementProvider(repository: env.community)),
+              ChangeNotifierProvider(create: (_) => PantryProvider(repository: env.pantry, now: () => _now)),
               ChangeNotifierProvider(create: (_) => AdminStatusProvider(repository: _NoTokenStream(env.admin))),
               Provider<PlannerRepository>.value(value: env.planner),
               ChangeNotifierProvider(create: (_) => ProfileProvider(repository: FakeProfileRepository())),
@@ -629,6 +633,25 @@ void main() {
     await _capture(tester, '24_quan_tri_cong_dong');
   });
 
+  testWidgets('25 tủ lạnh và gợi ý món', (tester) async {
+    final env = _Env();
+    await _seed(env.db);
+    await env.db.collection('pantries').doc('alice').set({
+      'ownerId': 'alice',
+      'items': [
+        {'id': 'p1', 'name': 'trứng vịt', 'quantity': 6, 'unit': 'quả', 'expiresOn': '2026-11-12'},
+        {'id': 'p2', 'name': 'thịt ba chỉ', 'quantity': 500, 'unit': 'g', 'expiresOn': '2026-11-13'},
+        {'id': 'p3', 'name': 'hành lá', 'quantity': 1, 'unit': 'bó', 'expiresOn': null},
+        {'id': 'p4', 'name': 'nước dừa', 'quantity': 400, 'unit': 'ml', 'expiresOn': '2026-11-09'},
+        {'id': 'p5', 'name': 'ức gà', 'quantity': 300, 'unit': 'g', 'expiresOn': '2026-11-20'},
+      ],
+      'imported': <String>[],
+    });
+    await _pump(tester, env, AppShell(loginBuilder: (_) => const Scaffold(), initial: ShellDestination.fridge));
+    await settleShell(tester);
+    await _capture(tester, '25_tu_lanh');
+  });
+
   testWidgets('16 danh sách bằng tiếng Anh', (tester) async {
     final env = _Env();
     await _seed(env.db);
@@ -696,6 +719,7 @@ void main() {
       '22_che_do_toi': 'Chế độ tối',
       '23_cong_dong': 'Cộng đồng (đã kiểm duyệt)',
       '24_quan_tri_cong_dong': 'Quản trị: thống kê, hàng chờ duyệt',
+      '25_tu_lanh': 'Tủ lạnh: hạn dùng, gợi ý món',
     };
     final names = captions.keys.where((n) => File('$_outDir/$n.png').existsSync()).toList();
     final images = <String, ui.Image>{};

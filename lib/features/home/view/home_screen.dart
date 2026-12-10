@@ -7,6 +7,8 @@ import '../../../ui/soft.dart';
 import '../../account/providers/profile_provider.dart';
 import '../../admin/view/widgets/admin_home_card.dart';
 import '../../community/view/widgets/announcement_banner.dart';
+import '../../pantry/providers/pantry_provider.dart';
+import '../../pantry/view/widgets/pantry_widgets.dart';
 import '../../planner/domain/shopping_builder.dart';
 import '../../planner/providers/meal_plan_provider.dart';
 import '../../planner/providers/shopping_provider.dart';
@@ -52,6 +54,9 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _sessions = context.read<CookingSessionStore>().loadAll();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<PantryProvider>().ensureListening();
+    });
     _scroll.addListener(() {
       final scrolled = _scroll.hasClients && _scroll.offset > 12;
       if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
@@ -112,6 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final c = AppleColors.of(context);
     final profile = context.watch<ProfileProvider>().profile;
     final categories = recipeList.availableTags.take(10).toList();
+    final fridge = context.watch<PantryProvider>().suggestions(recipeList.recipes).take(8).toList();
 
     return Scaffold(
       body: Stack(
@@ -179,7 +185,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
 
-                // --- Hôm nay ăn gì ---
+                // --- Nấu từ tủ lạnh (spec 011) ---
+            if (fridge.isNotEmpty) ...[
+              SectionTitle('home.from_fridge'.tr(), action: 'home.see_all'.tr(), onAction: () => widget.onOpen(ShellDestination.fridge)),
+              FridgeSuggestionStrip(key: const Key('home_fridge'), matches: fridge, padding: const EdgeInsets.symmetric(horizontal: 20)),
+            ],
+
+            // --- Hôm nay ăn gì ---
                 SectionTitle('home.today'.tr(), action: 'home.plan_now'.tr(), onAction: () => widget.onOpen(ShellDestination.planner)),
                 if (today.isEmpty)
                   Padding(

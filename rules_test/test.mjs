@@ -380,6 +380,32 @@ await t('thông báo có trường lạ bị chặn', assertFails(setDoc(ann(lAd
 await t('admin xoá nội dung thông báo (chuỗi rỗng)', assertSucceeds(setDoc(ann(lAdmin), { text: '', updatedAt: serverTimestamp() })));
 await t('không ghi tài liệu cấu hình khác', assertFails(setDoc(doc(lAdmin, 'appConfig/other'), { text: 'x' })));
 
+console.log('\n== tủ lạnh (spec 011) ==');
+const fridgeA = env.authenticatedContext('pa').firestore();
+const fridgeB = env.authenticatedContext('pb').firestore();
+const pantry = (owner, over = {}) => ({
+  ownerId: owner,
+  items: [{ id: 'i1', name: 'trứng', quantity: 3, unit: 'quả', price: null, kcal: null, expiresOn: '2026-12-12' }],
+  imported: [],
+  updatedAt: serverTimestamp(),
+  ...over,
+});
+await t('chủ tài khoản tạo tủ lạnh của mình', assertSucceeds(setDoc(doc(fridgeA, 'pantries/pa'), pantry('pa'))));
+await t('chủ tài khoản đọc tủ lạnh của mình', assertSucceeds(getDoc(doc(fridgeA, 'pantries/pa'))));
+await t('chủ tài khoản cập nhật tủ lạnh', assertSucceeds(setDoc(doc(fridgeA, 'pantries/pa'), pantry('pa', { items: [], imported: ['2026-12-07|trung|quả'] }))));
+await t('người khác không đọc tủ lạnh', assertFails(getDoc(doc(fridgeB, 'pantries/pa'))));
+await t('người khác không ghi vào tủ lạnh', assertFails(setDoc(doc(fridgeB, 'pantries/pa'), pantry('pa'))));
+await t('không liệt kê tủ lạnh của mọi người', assertFails(getDocs(collection(fridgeB, 'pantries'))));
+await t('không ghi tủ lạnh mang ownerId người khác', assertFails(setDoc(doc(fridgeB, 'pantries/pb'), pantry('pa'))));
+await t('trường lạ bị chặn', assertFails(setDoc(doc(fridgeA, 'pantries/pa'), pantry('pa', { role: 'admin' }))));
+await t('quá 300 món bị chặn', assertFails(setDoc(doc(fridgeA, 'pantries/pa'), pantry('pa', { items: Array.from({ length: 301 }, (_, i) => ({ id: `i${i}`, name: 'x' })) }))));
+await t('items không phải danh sách bị chặn', assertFails(setDoc(doc(fridgeA, 'pantries/pa'), pantry('pa', { items: 'trứng' }))));
+await t('tự đặt updatedAt bị chặn', assertFails(setDoc(doc(fridgeA, 'pantries/pa'), pantry('pa', { updatedAt: Timestamp.fromDate(new Date('2020-01-01')) }))));
+await t('chưa đăng nhập không đọc tủ lạnh', assertFails(getDoc(doc(anon, 'pantries/pa'))));
+await t('tài khoản bị khoá không ghi tủ lạnh', assertFails(setDoc(doc(locked, 'pantries/lock'), pantry('lock'))));
+await t('admin không đọc tủ lạnh của người khác', assertFails(getDoc(doc(boss, 'pantries/pa'))));
+await t('chủ tài khoản xoá tủ lạnh', assertSucceeds(deleteDoc(doc(fridgeA, 'pantries/pa'))));
+
 console.log('\n== collection của bản cũ: khoá ghi ==');
 await t('alice không sửa được món cũ của mình', assertFails(updateDoc(doc(alice, 'foods/f1'), { title: 'mới' })));
 await t('alice không xoá được món cũ của mình', assertFails(deleteDoc(doc(alice, 'foods/f1'))));
