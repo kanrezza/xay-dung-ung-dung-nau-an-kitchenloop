@@ -10,6 +10,7 @@ import '../../community/providers/community_provider.dart';
 import '../../planner/providers/meal_plan_provider.dart';
 import '../../recipes/data/account_actions.dart';
 import '../../recipes/providers/recipe_list_provider.dart';
+import '../../reminders/view/reminder_tile.dart';
 import '../providers/profile_provider.dart';
 import '../providers/theme_mode_provider.dart';
 import 'widgets/account_sections.dart';
@@ -203,6 +204,7 @@ class _AccountScreenState extends State<AccountScreen> {
               },
               onChanged: themeMode.setMode,
             ),
+            const ReminderTile(),
           ]),
 
           // --- Tài khoản --- (dòng Quản trị chỉ có với quản trị viên, để không thừa vạch ngăn)

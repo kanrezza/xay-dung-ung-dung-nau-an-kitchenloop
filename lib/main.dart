@@ -25,6 +25,10 @@ import 'features/stats/data/kitchen_log_repository.dart';
 import 'features/stats/providers/kitchen_log_provider.dart';
 import 'features/planner/providers/meal_plan_provider.dart';
 import 'features/planner/providers/shopping_provider.dart';
+import 'features/reminders/data/reminder_notifier.dart';
+import 'features/reminders/data/reminder_prefs.dart';
+import 'features/reminders/providers/daily_reminder_provider.dart';
+import 'features/reminders/view/reminder_text.dart';
 import 'services/auth_service.dart';
 import 'firebase_options.dart';
 import 'features/recipes/data/account_actions.dart';
@@ -141,6 +145,19 @@ class MyApp extends StatelessWidget {
           create: (_) => FirestoreKitchenLogRepository(firestore: FirebaseFirestore.instance, auth: FirebaseAuth.instance),
         ),
         ChangeNotifierProvider(create: (ctx) => KitchenLogProvider(repository: ctx.read<KitchenLogRepository>())),
+        // Nhắc bếp mỗi ngày (spec 013): soạn lại khi tủ lạnh, thực đơn tuần này hoặc sổ công thức đổi.
+        // Không lười tạo, để lời nhắc được hẹn lại ngay khi mở app.
+        ChangeNotifierProxyProvider3<PantryProvider, MealPlanProvider, RecipeListProvider, DailyReminderProvider>(
+          lazy: false,
+          create: (_) => DailyReminderProvider(
+            notifier: LocalReminderNotifier(),
+            prefs: SharedReminderPrefs(),
+            uid: () => FirebaseAuth.instance.currentUser?.uid,
+            text: reminderText,
+          ),
+          update: (_, pantry, plan, recipes, reminder) => reminder!
+            ..attach(pantryReady: pantry.hasLoaded, pantry: pantry.items, week: plan.thisWeek, recipes: recipes.recipes),
+        ),
         // Video hướng dẫn (spec 006): nén rồi cắt mẩu lưu trong Firestore.
         Provider<VideoRepository>(
           create: (_) => FirestoreVideoRepository(firestore: FirebaseFirestore.instance, auth: FirebaseAuth.instance),
@@ -167,10 +184,14 @@ class MyApp extends StatelessWidget {
         ),
         // Ẩn/hiện công cụ quản trị theo phiên đăng nhập (spec 007).
         ChangeNotifierProvider(create: (ctx) => AdminStatusProvider(repository: ctx.read<AdminRepository>())),
-        // Đăng xuất phải huỷ mọi hẹn giờ của tài khoản đang đăng nhập.
+        // Đăng xuất phải huỷ mọi hẹn giờ và lời nhắc của tài khoản đang đăng nhập.
         Provider<AccountActions>(
           create: (ctx) => AccountActions.firebase(
-            beforeSignOut: ctx.read<TimerNotifier>().cancelAll,
+            beforeSignOut: () async {
+              final reminder = ctx.read<DailyReminderProvider>();
+              await ctx.read<TimerNotifier>().cancelAll();
+              reminder.forgetScheduled();
+            },
             adminChecker: ctx.read<AdminRepository>().isCurrentUserAdmin,
           ),
         ),
@@ -184,22 +205,26 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ThemeModeProvider()),
       ],
       child: Builder(
-        builder: (context) => MaterialApp(
-          navigatorKey: _navigatorKey,
-          // 4. MỚI THÊM: Cấu hình để MaterialApp nhận diện ngôn ngữ
-          localizationsDelegates: context.localizationDelegates,
-          supportedLocales: context.supportedLocales,
-          locale: context.locale,
+        builder: (context) {
+          // Lời nhắc bếp viết theo ngôn ngữ đang chọn.
+          context.read<DailyReminderProvider>().setLocale(context.locale.languageCode);
+          return MaterialApp(
+            navigatorKey: _navigatorKey,
+            // 4. MỚI THÊM: Cấu hình để MaterialApp nhận diện ngôn ngữ
+            localizationsDelegates: context.localizationDelegates,
+            supportedLocales: context.supportedLocales,
+            locale: context.locale,
 
-          debugShowCheckedModeBanner: false,
-          scrollBehavior: const AppScrollBehavior(),
-          title: 'KitchenLoop',
-          theme: buildAppTheme(),
-          darkTheme: buildAppTheme(brightness: Brightness.dark),
-          // Theo máy / Sáng / Tối, chọn ở tab Tài khoản và được nhớ trên máy.
-          themeMode: context.watch<ThemeModeProvider>().mode,
-          home: signedIn ? AppShell(loginBuilder: (_) => const LoginScreen()) : const LoginScreen(),
-        ),
+            debugShowCheckedModeBanner: false,
+            scrollBehavior: const AppScrollBehavior(),
+            title: 'KitchenLoop',
+            theme: buildAppTheme(),
+            darkTheme: buildAppTheme(brightness: Brightness.dark),
+            // Theo máy / Sáng / Tối, chọn ở tab Tài khoản và được nhớ trên máy.
+            themeMode: context.watch<ThemeModeProvider>().mode,
+            home: signedIn ? AppShell(loginBuilder: (_) => const LoginScreen()) : const LoginScreen(),
+          );
+        },
       ),
     );
   }

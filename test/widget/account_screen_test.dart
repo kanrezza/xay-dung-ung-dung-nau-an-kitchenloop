@@ -8,6 +8,8 @@ import 'package:btl_ltdd/features/planner/providers/meal_plan_provider.dart';
 import 'package:btl_ltdd/features/recipes/data/account_actions.dart';
 import 'package:btl_ltdd/features/recipes/data/recipe_repository.dart';
 import 'package:btl_ltdd/features/recipes/providers/recipe_list_provider.dart';
+import 'package:btl_ltdd/features/reminders/providers/daily_reminder_provider.dart';
+import 'package:btl_ltdd/features/reminders/view/reminder_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
@@ -19,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/community_fakes.dart';
 import '../support/planner_fakes.dart';
 import '../support/profile_fakes.dart';
+import '../support/reminder_fakes.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +31,8 @@ void main() {
   late AccountActions actions;
   late FakeProfileRepository profile;
   late ThemeModeProvider themeMode;
+  late FakeReminderNotifier reminderNotifier;
+  late MemoryReminderPrefs reminderPrefs;
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
@@ -39,6 +44,8 @@ void main() {
     beforeSignOutCalls = 0;
     profile = FakeProfileRepository();
     themeMode = ThemeModeProvider();
+    reminderNotifier = FakeReminderNotifier();
+    reminderPrefs = MemoryReminderPrefs();
     actions = AccountActions(
       emailGetter: () => 'an.nguyen@example.com',
       signOutCallback: () async => signOutCalls++,
@@ -78,6 +85,16 @@ void main() {
                 ChangeNotifierProvider(create: (ctx) => CommunityProvider(repository: ctx.read<CommunityRepository>(), recipes: recipes)),
                 ChangeNotifierProvider(create: (_) => ProfileProvider(repository: profile)),
                 ChangeNotifierProvider.value(value: themeMode),
+                ChangeNotifierProvider(
+                  create: (_) => DailyReminderProvider(
+                    notifier: reminderNotifier,
+                    prefs: reminderPrefs,
+                    uid: () => 'alice',
+                    text: reminderText,
+                    debounce: Duration.zero,
+                    observeLifecycle: false,
+                  ),
+                ),
               ],
               child: Builder(
                 builder: (inner) => MaterialApp(
@@ -169,6 +186,45 @@ void main() {
     expect(Theme.of(tester.element(find.byKey(const Key('profile_name')))).brightness, Brightness.dark);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('theme_mode'), 'dark');
+  });
+
+  testWidgets('nhắc bếp: bật thì xin quyền và hiện giờ; chọn giờ mới; tắt thì huỷ', (tester) async {
+    await pumpScreen(tester);
+    expect(find.text('Nhắc bếp mỗi ngày'), findsOneWidget);
+    expect(find.text('Đồ sắp hết hạn và món đã lên thực đơn'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('reminder_switch')));
+    await settle(tester);
+    expect(reminderNotifier.permissionRequests, 1);
+    expect(find.text('Mỗi ngày lúc 17:00'), findsOneWidget);
+    expect(reminderPrefs.data['alice']!.enabled, isTrue);
+
+    await tester.tap(find.text('Nhắc bếp mỗi ngày'));
+    await tester.pumpAndSettle();
+    expect(find.text('Giờ nhắc'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '8');
+    await tester.enterText(find.byType(TextField).last, '30');
+    await tester.tap(find.byType(TextButton).last);
+    await settle(tester);
+    expect(find.text('Mỗi ngày lúc 08:30'), findsOneWidget);
+    expect(reminderPrefs.data['alice']!.minutes, 8 * 60 + 30);
+
+    await tester.tap(find.byKey(const Key('reminder_switch')));
+    await settle(tester);
+    expect(reminderPrefs.data['alice']!.enabled, isFalse);
+    expect(find.text('Đồ sắp hết hạn và món đã lên thực đơn'), findsOneWidget);
+  });
+
+  testWidgets('nhắc bếp: bị từ chối quyền thì vẫn tắt và chỉ cách bật lại', (tester) async {
+    reminderNotifier.granted = false;
+    await pumpScreen(tester);
+    await tester.tap(find.byKey(const Key('reminder_switch')));
+    await settle(tester);
+    expect(tester.widget<Switch>(find.byKey(const Key('reminder_switch'))).value, isFalse);
+    expect(find.text('Chưa được phép gửi thông báo. Bật lại trong Cài đặt của máy.'), findsOneWidget);
+    expect(reminderPrefs.data, isEmpty);
   });
 
   testWidgets('đổi mật khẩu: xác nhận rồi gửi email đặt lại', (tester) async {

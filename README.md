@@ -44,6 +44,12 @@ nữa đã được xoá khỏi repo.
   kiệm so với ăn ngoài (giá một suất tự chỉnh được), tiền bỏ phí, biểu đồ theo ngày và nhật ký.
 - Thẻ "Tuần của bạn" tóm tắt cả tuần và chia sẻ được thành ảnh.
 
+**Nhắc bếp mỗi ngày**
+- Bật ở tab Tài khoản và chọn giờ (mặc định 17:00). Mỗi ngày một thông báo, ví dụ "Trứng sắp hết hạn ·
+  Thử nấu Trứng chiên hành", hoặc "Tối nay nấu Thịt kho trứng · Tủ còn thiếu: nước dừa".
+- Lời nhắc soạn ngay trên máy từ tủ lạnh, thực đơn và sổ công thức, hẹn sẵn 3 ngày tới và soạn lại mỗi khi
+  dữ liệu đổi. Ngày không có gì đáng nhắc thì im lặng. Không cần máy chủ.
+
 **Cộng đồng**
 - Chia sẻ công thức, người khác bấm lưu về sổ của họ (thành bản riêng, sửa thoải mái).
 - Thả tim, xếp bài theo mới nhất hoặc nhiều tim nhất, lọc theo thẻ.
@@ -129,6 +135,7 @@ lib/
 │   ├── planner/           thực đơn tuần, danh sách đi chợ
 │   ├── pantry/            tủ lạnh, gợi ý món
 │   ├── stats/             nấu xong trừ tủ, nhật ký bếp, thống kê tuần
+│   ├── reminders/         nhắc bếp mỗi ngày (thông báo cục bộ)
 │   ├── community/         chia sẻ, kiểm duyệt, thả tim, thông báo chung
 │   ├── admin/             bảng quản trị
 │   ├── account/           tab Tài khoản
@@ -162,6 +169,7 @@ code. Mỗi tính năng có một thư mục trong `specs/`:
 | [010](specs/010-soft-modern-ui/spec.md) | Giao diện hiện đại mềm mại, font Be Vietnam Pro |
 | [011](specs/011-fridge-suggestions/spec.md) | Tủ lạnh và gợi ý món (giai đoạn 3) |
 | [012](specs/012-cooking-log-stats/spec.md) | Nấu xong trừ tủ, nhật ký bếp, thống kê tuần (giai đoạn 4) |
+| [013](specs/013-daily-kitchen-reminder/spec.md) | Nhắc bếp mỗi ngày: đồ sắp hết hạn, món đã lên thực đơn |
 
 Đủ bốn giai đoạn rồi. Còn muốn làm thêm: tự lên thực đơn tuần theo ngân sách và đồ trong tủ, điều khiển
 bằng giọng nói khi đang nấu.

@@ -39,6 +39,9 @@ import 'package:btl_ltdd/features/planner/models/week_plan.dart';
 import 'package:btl_ltdd/features/planner/providers/meal_plan_provider.dart';
 import 'package:btl_ltdd/features/planner/providers/shopping_provider.dart';
 import 'package:btl_ltdd/features/recipes/data/account_actions.dart';
+import 'package:btl_ltdd/features/reminders/data/reminder_prefs.dart';
+import 'package:btl_ltdd/features/reminders/providers/daily_reminder_provider.dart';
+import 'package:btl_ltdd/features/reminders/view/reminder_text.dart';
 import 'package:btl_ltdd/features/recipes/data/cooking_session_store.dart';
 import 'package:btl_ltdd/features/recipes/data/recipe_repository.dart';
 import 'package:btl_ltdd/features/recipes/data/screen_awake.dart';
@@ -68,6 +71,7 @@ import '../test/support/cooking_fakes.dart';
 import '../test/support/community_fakes.dart';
 import '../test/support/planner_fakes.dart';
 import '../test/support/profile_fakes.dart';
+import '../test/support/reminder_fakes.dart';
 
 const _outDir = 'screenshots/out';
 final _shotKey = GlobalKey();
@@ -251,6 +255,18 @@ Future<void> _pump(WidgetTester tester, _Env env, Widget home, {String locale = 
               ChangeNotifierProvider(create: (_) => AnnouncementProvider(repository: env.community)),
               ChangeNotifierProvider(create: (_) => PantryProvider(repository: env.pantry, now: () => _now)),
               ChangeNotifierProvider(create: (_) => KitchenLogProvider(repository: env.logs, prefs: _NoPrefs(), now: () => _now)),
+              // Nhắc bếp đã bật lúc 17:00 để ảnh Tài khoản thấy dòng cài đặt (spec 013).
+              ChangeNotifierProvider(
+                create: (_) => DailyReminderProvider(
+                  notifier: FakeReminderNotifier(),
+                  prefs: MemoryReminderPrefs()..data['alice'] = const ReminderSettings(enabled: true),
+                  uid: () => 'alice',
+                  text: reminderText,
+                  now: () => _now,
+                  debounce: Duration.zero,
+                  observeLifecycle: false,
+                )..rescheduleNow(),
+              ),
               ChangeNotifierProvider(create: (_) => AdminStatusProvider(repository: _NoTokenStream(env.admin))),
               Provider<PlannerRepository>.value(value: env.planner),
               ChangeNotifierProvider(create: (_) => ProfileProvider(repository: FakeProfileRepository())),

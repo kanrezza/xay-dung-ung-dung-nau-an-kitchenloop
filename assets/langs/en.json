@@ -608,6 +608,24 @@
     "waste_used": "Used it up",
     "waste_toss": "Threw it away"
   },
+  "reminder": {
+    "setting": "Daily kitchen reminder",
+    "setting_on": "Every day at {}",
+    "setting_off": "Food about to expire and planned meals",
+    "pick_time": "Reminder time",
+    "denied": "Notifications aren't allowed. Turn them on in your phone's Settings.",
+    "title_expiring": "{} expiring soon",
+    "names_more": "{} and {} more",
+    "planned": "{}: {}",
+    "slot_breakfast": "This morning",
+    "slot_lunch": "Lunch",
+    "slot_dinner": "Tonight",
+    "missing": "Still missing from your fridge: {}.",
+    "all_set": "Your fridge has everything you need.",
+    "suggest": "Try {} to use them up in time.",
+    "open_fridge": "Open the fridge in the app to see what you can cook.",
+    "open_plan": "Open your meal plan in the app for details."
+  },
   "stats": {
     "title": "Kitchen stats",
     "done_title": "Done! Enjoy your meal",

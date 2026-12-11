@@ -24,8 +24,12 @@ class PantryProvider extends ChangeNotifier {
   StreamSubscription<PantryState>? _sub;
   PantryState _state = const PantryState();
   bool _loading = false;
+  bool _loaded = false;
 
   bool get isLoading => _loading;
+
+  /// Đã nhận dữ liệu tủ lạnh ít nhất một lần (nhắc bếp chờ tới lúc này mới hẹn).
+  bool get hasLoaded => _loaded;
   DateTime get today => _now();
 
   /// Các món, đã hết hạn/sắp hết hạn lên đầu.
@@ -43,6 +47,7 @@ class PantryProvider extends ChangeNotifier {
     _sub = _repository.watch().listen((s) {
       _state = s;
       _loading = false;
+      _loaded = true;
       notifyListeners();
     }, onError: (Object _) {
       _loading = false;

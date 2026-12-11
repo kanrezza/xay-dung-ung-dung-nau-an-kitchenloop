@@ -1,10 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'local_notifications.dart';
 import 'timer_notifier.dart';
 
 /// Báo hết giờ khi ứng dụng ở nền bằng thông báo cục bộ đã lên lịch sẵn.
@@ -17,7 +16,6 @@ class TimerNotificationService implements TimerNotifier {
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
-  Future<void>? _initFuture;
   int _lastId = 0;
 
   static const String _channelId = 'step_timers';
@@ -34,26 +32,10 @@ class TimerNotificationService implements TimerNotifier {
     iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
   );
 
-  bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-  bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-  bool get _isSupported => _isAndroid || _isIOS;
+  bool get _isSupported => localNotificationsSupported;
 
-  /// Khởi tạo một lần, khi cần dùng lần đầu. Không tự xin quyền lúc khởi tạo.
-  Future<void> _ensureInitialized() => _initFuture ??= _initialize();
-
-  Future<void> _initialize() async {
-    tzdata.initializeTimeZones();
-    await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-        iOS: DarwinInitializationSettings(
-          requestAlertPermission: false,
-          requestBadgePermission: false,
-          requestSoundPermission: false,
-        ),
-      ),
-    );
-  }
+  /// Khởi tạo một lần (dùng chung với nhắc bếp), khi cần dùng lần đầu. Không tự xin quyền lúc khởi tạo.
+  Future<void> _ensureInitialized() => initLocalNotifications(_plugin);
 
   /// Mã thông báo tăng dần, nằm trong khoảng số nguyên 32 bit dương.
   int _newId() {
@@ -63,28 +45,14 @@ class TimerNotificationService implements TimerNotifier {
   }
 
   @override
-  Future<bool> requestPermission() async {
-    if (!_isSupported) return false;
-    await _ensureInitialized();
-    if (_isAndroid) {
-      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      return await android?.requestNotificationsPermission() ?? false;
-    }
-    final ios = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
-    return await ios?.requestPermissions(alert: true, sound: true) ?? false;
-  }
+  Future<bool> requestPermission() => requestNotificationPermission(_plugin);
 
   @override
   Future<int> schedule({required DateTime endAt, required String title, required String body}) async {
     if (!_isSupported) throw UnsupportedError('Thông báo hẹn giờ chỉ hỗ trợ Android và iOS');
     await _ensureInitialized();
 
-    var mode = AndroidScheduleMode.exactAllowWhileIdle;
-    if (_isAndroid) {
-      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      final canExact = await android?.canScheduleExactNotifications() ?? false;
-      if (!canExact) mode = AndroidScheduleMode.inexactAllowWhileIdle;
-    }
+    final mode = await bestScheduleMode(_plugin);
 
     final id = _newId();
     await _plugin.zonedSchedule(

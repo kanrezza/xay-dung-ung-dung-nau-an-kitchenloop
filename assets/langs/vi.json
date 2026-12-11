@@ -600,6 +600,24 @@
     "waste_used": "Đã dùng hết",
     "waste_toss": "Bỏ đi"
   },
+  "reminder": {
+    "setting": "Nhắc bếp mỗi ngày",
+    "setting_on": "Mỗi ngày lúc {}",
+    "setting_off": "Đồ sắp hết hạn và món đã lên thực đơn",
+    "pick_time": "Giờ nhắc",
+    "denied": "Chưa được phép gửi thông báo. Bật lại trong Cài đặt của máy.",
+    "title_expiring": "{} sắp hết hạn",
+    "names_more": "{} và {} món khác",
+    "planned": "{} nấu {}",
+    "slot_breakfast": "Sáng nay",
+    "slot_lunch": "Trưa nay",
+    "slot_dinner": "Tối nay",
+    "missing": "Tủ còn thiếu: {}.",
+    "all_set": "Tủ có đủ đồ rồi.",
+    "suggest": "Thử nấu {} để dùng kịp đồ sắp hết hạn.",
+    "open_fridge": "Mở tủ lạnh trong app để xem món nấu được.",
+    "open_plan": "Mở thực đơn trong app để xem chi tiết."
+  },
   "stats": {
     "title": "Thống kê bếp",
     "done_title": "Xong rồi! Ngon miệng nhé",

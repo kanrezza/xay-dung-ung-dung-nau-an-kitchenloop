@@ -26,6 +26,9 @@ import 'package:btl_ltdd/features/recipes/data/recipe_repository.dart';
 import 'package:btl_ltdd/features/recipes/data/screen_awake.dart';
 import 'package:btl_ltdd/features/recipes/data/timer_notifier.dart';
 import 'package:btl_ltdd/features/recipes/providers/recipe_list_provider.dart';
+import 'package:btl_ltdd/features/reminders/data/reminder_prefs.dart';
+import 'package:btl_ltdd/features/reminders/providers/daily_reminder_provider.dart';
+import 'package:btl_ltdd/features/reminders/view/reminder_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
@@ -40,6 +43,7 @@ import '../support/pantry_fakes.dart';
 import '../support/planner_fakes.dart';
 import '../support/stats_fakes.dart';
 import '../support/profile_fakes.dart';
+import '../support/reminder_fakes.dart';
 
 Map<String, dynamic> _ing(String id, String name, double? q, String? unit) =>
     {'id': id, 'name': name, 'quantity': q, 'unit': unit, 'isPlaceholder': false};
@@ -54,6 +58,8 @@ void main() {
   late FakePlannerRepository planner;
   late FakePantryRepository pantry;
   late FakeKitchenLogRepository logs;
+  late FakeReminderNotifier reminders;
+  late MemoryReminderPrefs reminderPrefs;
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
@@ -65,6 +71,8 @@ void main() {
     planner = FakePlannerRepository();
     pantry = FakePantryRepository();
     logs = FakeKitchenLogRepository();
+    reminders = FakeReminderNotifier();
+    reminderPrefs = MemoryReminderPrefs();
     Future<void> recipe(String id, String title, int servings, List<Map<String, dynamic>> ings) =>
         db.collection('recipes').doc(id).set({
           'ownerId': 'alice',
@@ -113,6 +121,21 @@ void main() {
                 ChangeNotifierProvider(create: (ctx) => AnnouncementProvider(repository: ctx.read<CommunityRepository>())),
                 ChangeNotifierProvider(create: (_) => PantryProvider(repository: pantry, now: () => now)),
                 ChangeNotifierProvider(create: (_) => KitchenLogProvider(repository: logs, prefs: MemoryStatsPrefs(), now: () => now)),
+                // Nối giống main.dart (spec 013).
+                ChangeNotifierProxyProvider3<PantryProvider, MealPlanProvider, RecipeListProvider, DailyReminderProvider>(
+                  lazy: false,
+                  create: (_) => DailyReminderProvider(
+                    notifier: reminders,
+                    prefs: reminderPrefs,
+                    uid: () => 'alice',
+                    text: reminderText,
+                    now: () => now,
+                    debounce: Duration.zero,
+                    observeLifecycle: false,
+                  ),
+                  update: (_, pantry, plan, recipes, r) => r!
+                    ..attach(pantryReady: pantry.hasLoaded, pantry: pantry.items, week: plan.thisWeek, recipes: recipes.recipes),
+                ),
                 Provider<AdminRepository>.value(value: StubAdminRepository()),
                 ChangeNotifierProvider(create: (ctx) => AdminStatusProvider(repository: ctx.read<AdminRepository>())),
                 ChangeNotifierProvider(create: (_) => ProfileProvider(repository: FakeProfileRepository())),
@@ -402,6 +425,34 @@ void main() {
       await settle(tester);
       expect(find.byType(AlertDialog), findsNothing, reason: 'món còn hạn xoá luôn, không hỏi');
       expect(pantry.state.items, isEmpty);
+    });
+  });
+
+  group('nhắc bếp (spec 013)', () {
+    testWidgets('đã bật: mở app là hẹn lời nhắc từ tủ lạnh và thực đơn tuần này', (tester) async {
+      reminderPrefs.data['alice'] = const ReminderSettings(enabled: true);
+      pantry.state = PantryState(items: [
+        PantryItem(ingredient: const Ingredient(id: 'a', name: 'trứng', quantity: 4, unit: 'quả'), expiresOn: DateTime(2026, 11, 12)),
+      ]);
+      planner.weeks[week] = WeekPlan(weekStart: week, entries: const [
+        MealEntry(id: 'e1', day: 3, slot: MealSlot.dinner, recipeId: 'tk', title: 'Thịt kho trứng', servings: 4),
+      ]);
+      await pumpShell(tester);
+      await settle(tester);
+      // Hai món cùng thiếu 1 thứ, cùng dùng trứng sắp hết hạn → xếp theo tên (spec 011).
+      expect(reminders.last.map((r) => (r.at, r.title, r.body)), [
+        (DateTime(2026, 11, 11, 17), 'Trứng sắp hết hạn', 'Thử nấu Thịt kho trứng để dùng kịp đồ sắp hết hạn.'),
+        (DateTime(2026, 11, 12, 17), 'Trứng sắp hết hạn', 'Tối nay nấu Thịt kho trứng. Tủ còn thiếu: thịt ba chỉ.'),
+      ]);
+    });
+
+    testWidgets('chưa bật thì không hẹn gì', (tester) async {
+      pantry.state = PantryState(items: [
+        PantryItem(ingredient: const Ingredient(id: 'a', name: 'trứng'), expiresOn: DateTime(2026, 11, 12)),
+      ]);
+      await pumpShell(tester);
+      await settle(tester);
+      expect(reminders.replaced, isEmpty);
     });
   });
 }
