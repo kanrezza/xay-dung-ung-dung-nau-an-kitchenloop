@@ -6,6 +6,9 @@ import '../../../app_theme.dart';
 import '../../../ui/soft.dart';
 import '../../recipes/models/ingredient.dart';
 import '../../recipes/providers/recipe_list_provider.dart';
+import '../../stats/domain/cook_logic.dart';
+import '../../stats/providers/kitchen_log_provider.dart';
+import '../domain/pantry_logic.dart';
 import '../models/pantry_item.dart';
 import '../providers/pantry_provider.dart';
 import 'widgets/pantry_item_sheet.dart';
@@ -62,6 +65,30 @@ class _FridgeScreenState extends State<FridgeScreen> {
   Future<void> _new() {
     final pantry = context.read<PantryProvider>();
     return _edit(PantryItem(ingredient: Ingredient(id: pantry.newId(), name: '')));
+  }
+
+  /// Món đã hết hạn: hỏi bỏ đi hay đã dùng hết; bỏ đi thì ghi vào thống kê đồ bỏ phí (spec 012, US3).
+  Future<void> _delete(PantryItem item) async {
+    final pantry = context.read<PantryProvider>();
+    if (isExpired(item, pantry.today)) {
+      final toss = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('fridge.waste_title'.tr(args: [item.name])),
+          content: Text('fridge.waste_body'.tr()),
+          actions: [
+            TextButton(key: const Key('waste_used'), onPressed: () => Navigator.pop(ctx, false), child: Text('fridge.waste_used'.tr())),
+            FilledButton(key: const Key('waste_toss'), onPressed: () => Navigator.pop(ctx, true), child: Text('fridge.waste_toss'.tr())),
+          ],
+        ),
+      );
+      if (toss == null || !mounted) return;
+      if (toss) {
+        final cost = estimateItemCost(item, context.read<RecipeListProvider>().recipes);
+        if (!await context.read<KitchenLogProvider>().logWaste(item, cost) && mounted) _say('fridge.err_save'.tr());
+      }
+    }
+    if (!await pantry.remove(item.id) && mounted) _say('fridge.err_save'.tr());
   }
 
   @override
@@ -123,7 +150,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                 item: item,
                 today: pantry.today,
                 onTap: () => _edit(item),
-                onDelete: () => pantry.remove(item.id),
+                onDelete: () => _delete(item),
               ),
           ],
         ],

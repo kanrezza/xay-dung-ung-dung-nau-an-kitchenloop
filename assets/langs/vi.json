@@ -292,8 +292,6 @@
     "cook_prev": "Trước",
     "cook_next": "Tiếp",
     "cook_finish": "Hoàn thành",
-    "cook_done_title": "Nấu xong rồi!",
-    "cook_done_message": "Chúc bạn ngon miệng!",
     "cook_resume_title": "Bạn đang nấu dở món này",
     "timer_pause": "Tạm dừng",
     "timer_resume": "Tiếp tục",
@@ -387,7 +385,8 @@
     "about_desc": "Công thức, thực đơn tuần và đi chợ cho bếp nhà bạn.",
     "version": "Bản {}",
     "about_author": "Phát triển bởi Trần Đình Danh – Đại học Phenikaa",
-    "admin_badge": "Quản trị viên"
+    "admin_badge": "Quản trị viên",
+    "stats": "Thống kê bếp"
   },
   "common": {
     "save": "Lưu",
@@ -595,6 +594,81 @@
       "one": "Thiếu {}",
       "other": "Thiếu {}"
     },
-    "missing": "Thiếu: {}"
+    "missing": "Thiếu: {}",
+    "waste_title": "\"{}\" đã hết hạn",
+    "waste_body": "Bạn bỏ đi hay đã dùng hết? Đồ bỏ đi được tính vào thống kê bỏ phí.",
+    "waste_used": "Đã dùng hết",
+    "waste_toss": "Bỏ đi"
+  },
+  "stats": {
+    "title": "Thống kê bếp",
+    "done_title": "Xong rồi! Ngon miệng nhé",
+    "servings_n": {
+      "one": "{} suất",
+      "other": "{} suất"
+    },
+    "deduct_title": "Trừ khỏi tủ lạnh",
+    "deduct_none": "Tủ lạnh không có nguyên liệu nào của món này.",
+    "line_left": "dùng {} · còn {}",
+    "line_all": "dùng hết {}",
+    "line_unknown": "Không rõ lượng · chọn để bỏ khỏi tủ",
+    "expiring": "Sắp hết hạn",
+    "save_log": "Lưu vào nhật ký bếp",
+    "skip": "Bỏ qua",
+    "saved": "Đã lưu bữa này vào nhật ký bếp",
+    "err_save": "Chưa lưu được, hãy thử lại.",
+    "err_share": "Chưa chia sẻ được, hãy thử lại.",
+    "empty": "Tuần này chưa có bữa nào. Nấu xong một món ở chế độ nấu từng bước để bắt đầu thống kê.",
+    "recap_title": "Tuần của bạn",
+    "recap_meals": {
+      "one": "bữa nấu ở nhà",
+      "other": "bữa nấu ở nhà"
+    },
+    "recap_meals_short": {
+      "one": "{} bữa",
+      "other": "{} bữa"
+    },
+    "recap_saved": "tiết kiệm {}",
+    "recap_costlier": "đắt hơn ăn ngoài {}",
+    "recap_rescued": {
+      "one": "cứu {} món khỏi thùng rác",
+      "other": "cứu {} món khỏi thùng rác"
+    },
+    "recap_top": "món ruột: {}",
+    "recap_waste": {
+      "one": "bỏ phí {} món",
+      "other": "bỏ phí {} món"
+    },
+    "share": "Chia sẻ",
+    "share_text": {
+      "one": "Tuần này mình nấu {} bữa ở nhà với KitchenLoop 🍳",
+      "other": "Tuần này mình nấu {} bữa ở nhà với KitchenLoop 🍳"
+    },
+    "kcal": "Calo đã nấu",
+    "cost": "Tiền nguyên liệu",
+    "per_serving": "{} / suất",
+    "saved_label": "Tiết kiệm so với ăn ngoài",
+    "costlier": "Đắt hơn ăn ngoài",
+    "eat_out_price": "Ăn ngoài {} / suất",
+    "eat_out_title": "Giá một suất ăn ngoài",
+    "eat_out_hint": "Dùng để tính tiền tiết kiệm",
+    "waste": "Bỏ phí",
+    "waste_n": {
+      "one": "{} món hết hạn",
+      "other": "{} món hết hạn"
+    },
+    "priced_note": "Tiền và tiết kiệm ước tính từ {} / {} bữa có giá nguyên liệu.",
+    "by_day": "Theo ngày",
+    "kcal_short": "Calo",
+    "cost_short": "Tiền",
+    "journal": "Nhật ký bếp",
+    "wasted_title": "Bỏ phí: {}",
+    "d0": "T2",
+    "d1": "T3",
+    "d2": "T4",
+    "d3": "T5",
+    "d4": "T6",
+    "d5": "T7",
+    "d6": "CN"
   }
 }

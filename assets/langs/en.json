@@ -296,8 +296,6 @@
     "cook_prev": "Back",
     "cook_next": "Next",
     "cook_finish": "Finish",
-    "cook_done_title": "All done!",
-    "cook_done_message": "Enjoy your meal!",
     "cook_resume_title": "You were in the middle of cooking this",
     "timer_pause": "Pause",
     "timer_resume": "Resume",
@@ -393,7 +391,8 @@
     "about_desc": "Recipes, weekly meal plans and shopping for your kitchen.",
     "version": "v{}",
     "about_author": "Developed by Trần Đình Danh – Phenikaa University",
-    "admin_badge": "Administrator"
+    "admin_badge": "Administrator",
+    "stats": "Kitchen stats"
   },
   "common": {
     "save": "Save",
@@ -603,6 +602,81 @@
       "one": "{} missing",
       "other": "{} missing"
     },
-    "missing": "Missing: {}"
+    "missing": "Missing: {}",
+    "waste_title": "\"{}\" has expired",
+    "waste_body": "Did you throw it away or use it up? Thrown-away items count as waste in your stats.",
+    "waste_used": "Used it up",
+    "waste_toss": "Threw it away"
+  },
+  "stats": {
+    "title": "Kitchen stats",
+    "done_title": "Done! Enjoy your meal",
+    "servings_n": {
+      "one": "{} serving",
+      "other": "{} servings"
+    },
+    "deduct_title": "Take from the fridge",
+    "deduct_none": "Nothing from this recipe is in your fridge.",
+    "line_left": "use {} · {} left",
+    "line_all": "use all {}",
+    "line_unknown": "Unknown amount · tick to remove it",
+    "expiring": "Expiring",
+    "save_log": "Save to kitchen log",
+    "skip": "Skip",
+    "saved": "Saved to your kitchen log",
+    "err_save": "Couldn't save, try again.",
+    "err_share": "Couldn't share, try again.",
+    "empty": "No meals this week yet. Finish a recipe in cooking mode to start tracking.",
+    "recap_title": "Your week",
+    "recap_meals": {
+      "one": "home-cooked meal",
+      "other": "home-cooked meals"
+    },
+    "recap_meals_short": {
+      "one": "{} meal",
+      "other": "{} meals"
+    },
+    "recap_saved": "saved {}",
+    "recap_costlier": "{} more than eating out",
+    "recap_rescued": {
+      "one": "rescued {} item from the bin",
+      "other": "rescued {} items from the bin"
+    },
+    "recap_top": "top dish: {}",
+    "recap_waste": {
+      "one": "{} item wasted",
+      "other": "{} items wasted"
+    },
+    "share": "Share",
+    "share_text": {
+      "one": "I cooked {} meal at home this week with KitchenLoop 🍳",
+      "other": "I cooked {} meals at home this week with KitchenLoop 🍳"
+    },
+    "kcal": "Calories cooked",
+    "cost": "Ingredient cost",
+    "per_serving": "{} / serving",
+    "saved_label": "Saved vs eating out",
+    "costlier": "More than eating out",
+    "eat_out_price": "Eating out {} / serving",
+    "eat_out_title": "Price of a meal out",
+    "eat_out_hint": "Used to estimate your savings",
+    "waste": "Wasted",
+    "waste_n": {
+      "one": "{} expired item",
+      "other": "{} expired items"
+    },
+    "priced_note": "Cost and savings are estimated from {} of {} meals with ingredient prices.",
+    "by_day": "By day",
+    "kcal_short": "Calories",
+    "cost_short": "Cost",
+    "journal": "Kitchen log",
+    "wasted_title": "Wasted: {}",
+    "d0": "Mon",
+    "d1": "Tue",
+    "d2": "Wed",
+    "d3": "Thu",
+    "d4": "Fri",
+    "d5": "Sat",
+    "d6": "Sun"
   }
 }

@@ -10,6 +10,7 @@ import '../data/screen_awake.dart';
 import '../data/timer_notifier.dart';
 import '../models/cooking_session.dart';
 import '../models/recipe.dart';
+import '../../stats/view/widgets/cook_done_sheet.dart';
 import '../providers/cooking_mode_provider.dart';
 import 'display_helpers.dart';
 import 'widgets/cooking_ingredients_drawer.dart';
@@ -138,23 +139,16 @@ class _CookingModeScreenState extends State<CookingModeScreen> with WidgetsBindi
     }
   }
 
+  /// Nấu xong (spec 012): bảng xem trước phần trừ tủ lạnh và lưu bữa vào nhật ký bếp.
   Future<void> _showDone() async {
     if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('recipes.cook_done_title'.tr()),
-        content: Text('recipes.cook_done_message'.tr()),
-        actions: [
-          FilledButton(
-            key: const Key('cook_done_close'),
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text('common.close'.tr()),
-          ),
-        ],
-      ),
-    );
+    final messenger = ScaffoldMessenger.of(context);
+    final saved = await showCookDoneSheet(context, recipe: _provider.recipe, servings: _provider.servings);
+    if (saved != null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text((saved ? 'stats.saved' : 'stats.err_save').tr())));
+    }
     if (mounted) Navigator.of(context).pop();
   }
 

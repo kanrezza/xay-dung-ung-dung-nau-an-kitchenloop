@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../app_theme.dart';
 import '../../admin/view/admin_screen.dart';
+import '../../stats/view/stats_screen.dart';
 import '../../community/providers/community_provider.dart';
 import '../../planner/providers/meal_plan_provider.dart';
 import '../../recipes/data/account_actions.dart';
@@ -208,6 +209,13 @@ class _AccountScreenState extends State<AccountScreen> {
           FutureBuilder<bool>(
             future: _isAdmin,
             builder: (context, snap) => SettingsSection(title: 'account.section_account'.tr(), children: [
+              ListTile(
+                key: const Key('stats_entry'),
+                leading: AppleIcon(CupertinoIcons.chart_bar_alt_fill, color: c.orange),
+                title: Text('account.stats'.tr()),
+                trailing: const Chevron(),
+                onTap: () => Navigator.push(context, StatsScreen.route()),
+              ),
               ListTile(
                 key: const Key('change_password'),
                 leading: AppleIcon(CupertinoIcons.lock_fill, color: c.gray),

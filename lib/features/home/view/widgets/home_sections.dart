@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app_theme.dart';
 import '../../../../ui/soft.dart';
+import '../../../stats/view/widgets/stats_widgets.dart';
 import '../../../planner/models/week_plan.dart';
 import '../../../planner/view/widgets/add_meal_sheet.dart';
 import '../../../recipes/domain/text_normalizer.dart';
@@ -224,7 +225,8 @@ class WeekStats extends StatelessWidget {
     final c = AppleColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: IntrinsicHeight(
+      child: Column(children: [
+        IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -259,7 +261,10 @@ class WeekStats extends StatelessWidget {
             ),
           ],
         ),
-      ),
+        ),
+        // Thống kê tuần (spec 012).
+        const RecapTeaser(),
+      ]),
     );
   }
 }

@@ -1,3 +1,7 @@
+import 'package:btl_ltdd/features/pantry/models/pantry_item.dart';
+import 'package:btl_ltdd/features/pantry/providers/pantry_provider.dart';
+import 'package:btl_ltdd/features/recipes/models/ingredient.dart';
+import 'package:btl_ltdd/features/stats/providers/kitchen_log_provider.dart';
 import 'package:btl_ltdd/features/recipes/data/cooking_session_store.dart';
 import 'package:btl_ltdd/features/recipes/models/cooking_session.dart';
 import 'package:btl_ltdd/features/recipes/providers/cooking_mode_provider.dart';
@@ -9,6 +13,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/cooking_fakes.dart';
+import '../support/pantry_fakes.dart';
+import '../support/stats_fakes.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -18,6 +24,10 @@ void main() {
   late FakeScreenAwake awake;
   late CookingSessionStore store;
   late CookingModeProvider provider;
+  late FakePantryRepository pantryRepo;
+  late PantryProvider pantry;
+  late FakeKitchenLogRepository logRepo;
+  late KitchenLogProvider logs;
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
@@ -30,6 +40,14 @@ void main() {
     awake = FakeScreenAwake();
     SharedPreferences.setMockInitialValues({});
     store = CookingSessionStore(uidGetter: () => 'alice');
+    pantryRepo = FakePantryRepository(PantryState(items: [
+      PantryItem(ingredient: const Ingredient(id: 'p1', name: 'trứng', quantity: 6, unit: 'quả'), expiresOn: DateTime(2026, 6, 2)),
+      PantryItem(ingredient: const Ingredient(id: 'p2', name: 'thịt', quantity: 0.5, unit: 'kg')),
+      PantryItem(ingredient: const Ingredient(id: 'p3', name: 'hành lá')),
+    ]));
+    pantry = PantryProvider(repository: pantryRepo, now: () => clock);
+    logRepo = FakeKitchenLogRepository();
+    logs = KitchenLogProvider(repository: logRepo, prefs: MemoryStatsPrefs(), now: () => clock, newId: () => 'log1');
     provider = CookingModeProvider(
       recipe: cookingRecipe(),
       store: store,
@@ -45,7 +63,12 @@ void main() {
   Future<void> pumpScreen(WidgetTester tester, {bool expectDialog = false}) async {
     await tester.runAsync(() async {
       await tester.pumpWidget(
-        EasyLocalization(
+        MultiProvider(
+        providers: [
+          ChangeNotifierProvider<PantryProvider>.value(value: pantry),
+          ChangeNotifierProvider<KitchenLogProvider>.value(value: logs),
+        ],
+        child: EasyLocalization(
           supportedLocales: const [Locale('vi'), Locale('en')],
           path: 'assets/langs',
           fallbackLocale: const Locale('vi'),
@@ -78,6 +101,7 @@ void main() {
             ),
           ),
         ),
+        ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
@@ -96,6 +120,8 @@ void main() {
   Future<void> closeApp(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
     provider.dispose();
+    pantry.dispose();
+    logs.dispose();
   }
 
   Finder stepText(String text) => find.text(text);
@@ -323,17 +349,21 @@ void main() {
     });
   });
 
-  testWidgets('bấm Hoàn thành ở bước cuối: báo nấu xong rồi đóng màn hình, xoá phiên', (tester) async {
+  Future<void> finishCooking(WidgetTester tester) async {
     await pumpScreen(tester);
-    await tester.tap(find.byKey(const Key('cook_next')));
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const Key('cook_next'))); // bước cuối: Hoàn thành
+      await tester.pumpAndSettle();
+    }
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('cook_next')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('cook_next'))); // Hoàn thành
-    await tester.pumpAndSettle();
-    expect(find.text('Nấu xong rồi!'), findsOneWidget);
+  }
 
-    await tester.tap(find.text('Đóng'));
+  testWidgets('bấm Hoàn thành ở bước cuối: hiện bảng Nấu xong; Bỏ qua thì đóng màn hình, xoá phiên, không ghi gì', (tester) async {
+    await finishCooking(tester);
+    expect(find.text('Xong rồi! Ngon miệng nhé'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('cook_done_close')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('open_cooking')), findsOneWidget); // đã về trang gốc
     expect(provider.isFinished, isTrue);
@@ -341,6 +371,30 @@ void main() {
     // Các thao tác lưu trữ cần thời gian thực để hoàn tất.
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     expect(await tester.runAsync(() => store.load('r1')), isNull);
+    expect(logRepo.entries, isEmpty);
+    expect(pantryRepo.state.items.length, 3, reason: 'bỏ qua thì tủ lạnh giữ nguyên');
+    await closeApp(tester);
+  });
+
+  testWidgets('Nấu xong: xem trước phần trừ tủ, bỏ chọn một dòng, lưu vào nhật ký bếp (spec 012)', (tester) async {
+    await finishCooking(tester);
+    expect(find.text('dùng 4 quả · còn 2 quả'), findsOneWidget);
+    expect(find.text('dùng 0,2 kg · còn 0,3 kg'), findsOneWidget, reason: '200 g quy đổi sang kg');
+    expect(find.text('Sắp hết hạn'), findsOneWidget);
+    expect(find.byKey(const Key('deduct_p3')), findsNothing, reason: 'món không dùng tới không hiện');
+
+    await tester.tap(find.byKey(const Key('deduct_p2'))); // không trừ thịt
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('cook_done_save')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('open_cooking')), findsOneWidget);
+    expect(find.text('Đã lưu bữa này vào nhật ký bếp'), findsOneWidget);
+
+    final items = {for (final i in pantryRepo.state.items) i.name: i.ingredient.quantity};
+    expect(items, {'trứng': 2.0, 'thịt': 0.5, 'hành lá': null});
+    final e = logRepo.entries.single;
+    expect((e.title, e.servings, e.rescued, e.day), ('Thịt kho trứng', 2, 1, DateTime(2026, 6, 1)));
     await closeApp(tester);
   });
 

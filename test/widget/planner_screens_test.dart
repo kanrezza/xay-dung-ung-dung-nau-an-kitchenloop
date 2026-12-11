@@ -1,3 +1,5 @@
+import 'package:btl_ltdd/features/stats/models/log_entry.dart';
+import 'package:btl_ltdd/features/stats/providers/kitchen_log_provider.dart';
 import 'package:btl_ltdd/features/recipes/models/ingredient.dart';
 import 'package:btl_ltdd/features/pantry/models/pantry_item.dart';
 import 'package:btl_ltdd/features/pantry/providers/pantry_provider.dart';
@@ -36,6 +38,7 @@ import '../support/cooking_fakes.dart';
 import '../support/community_fakes.dart';
 import '../support/pantry_fakes.dart';
 import '../support/planner_fakes.dart';
+import '../support/stats_fakes.dart';
 import '../support/profile_fakes.dart';
 
 Map<String, dynamic> _ing(String id, String name, double? q, String? unit) =>
@@ -50,6 +53,7 @@ void main() {
   late FakeFirebaseFirestore db;
   late FakePlannerRepository planner;
   late FakePantryRepository pantry;
+  late FakeKitchenLogRepository logs;
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
@@ -60,6 +64,7 @@ void main() {
     db = FakeFirebaseFirestore();
     planner = FakePlannerRepository();
     pantry = FakePantryRepository();
+    logs = FakeKitchenLogRepository();
     Future<void> recipe(String id, String title, int servings, List<Map<String, dynamic>> ings) =>
         db.collection('recipes').doc(id).set({
           'ownerId': 'alice',
@@ -107,6 +112,7 @@ void main() {
                 ChangeNotifierProvider(create: (ctx) => CommunityProvider(repository: ctx.read<CommunityRepository>(), recipes: repo)),
                 ChangeNotifierProvider(create: (ctx) => AnnouncementProvider(repository: ctx.read<CommunityRepository>())),
                 ChangeNotifierProvider(create: (_) => PantryProvider(repository: pantry, now: () => now)),
+                ChangeNotifierProvider(create: (_) => KitchenLogProvider(repository: logs, prefs: MemoryStatsPrefs(), now: () => now)),
                 Provider<AdminRepository>.value(value: StubAdminRepository()),
                 ChangeNotifierProvider(create: (ctx) => AdminStatusProvider(repository: ctx.read<AdminRepository>())),
                 ChangeNotifierProvider(create: (_) => ProfileProvider(repository: FakeProfileRepository())),
@@ -312,6 +318,90 @@ void main() {
       expect(pantry.state.items.single.name, 'Trứng');
       expect(pantry.state.items.single.ingredient.quantity, 2);
       expect(find.byKey(const Key('shopping_to_fridge')), findsNothing, reason: 'đã chuyển rồi thì ẩn nút');
+    });
+  });
+
+  group('thống kê (spec 012)', () {
+    LogEntry cooked(String id, String title, DateTime day, {int servings = 2, double? cost, double? kcal, int rescued = 0}) =>
+        LogEntry(id: id, kind: LogKind.cooked, title: title, day: day, servings: servings, cost: cost, kcal: kcal, rescued: rescued);
+
+    testWidgets('Trang chủ có lối tắt "Tuần của bạn"; màn Thống kê: thẻ tuần, ô số liệu, nhật ký, xoá, giá ăn ngoài', (tester) async {
+      logs.entries.addAll([
+        cooked('a', 'Thịt kho trứng', DateTime(2026, 11, 9), servings: 4, cost: 80000, kcal: 2000, rescued: 2),
+        cooked('b', 'Trứng chiên', DateTime(2026, 11, 11), kcal: 400),
+        LogEntry(id: 'w', kind: LogKind.wasted, title: 'sữa', day: DateTime(2026, 11, 10), quantity: 1, unit: 'hộp', cost: 9000),
+        cooked('old', 'Canh chua', DateTime(2026, 11, 3), cost: 30000),
+      ]);
+      await pumpShell(tester);
+      expect(find.byKey(const Key('home_recap')), findsOneWidget);
+      expect(find.text('2 bữa · tiết kiệm 60k · cứu 2 món khỏi thùng rác'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('home_recap')));
+      await settle(tester);
+      expect(find.text('Thống kê bếp'), findsOneWidget);
+      expect(find.text('bữa nấu ở nhà'), findsOneWidget);
+      expect(find.text('🏆 món ruột: Thịt kho trứng'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('box_kcal')), matching: find.text('2.400 kcal')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('box_cost')), matching: find.text('80.000 đ')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('box_saved')), matching: find.text('60.000 đ')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('box_waste')), matching: find.text('9.000 đ')), findsOneWidget);
+      expect(find.text('Tiền và tiết kiệm ước tính từ 1 / 2 bữa có giá nguyên liệu.'), findsOneWidget);
+      expect(find.byKey(const Key('log_old')), findsNothing, reason: 'bữa tuần trước không hiện ở tuần này');
+
+      await tester.tap(find.byKey(const Key('box_saved')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('eat_out_field')), '50000');
+      await tester.tap(find.byKey(const Key('eat_out_save')));
+      await settle(tester);
+      expect(find.descendant(of: find.byKey(const Key('box_saved')), matching: find.text('120.000 đ')), findsOneWidget);
+
+      await tester.scrollUntilVisible(find.byKey(const Key('log_delete_w')), 200);
+      await tester.tap(find.byKey(const Key('log_delete_w')));
+      await settle(tester);
+      expect(logs.entries.map((e) => e.id), isNot(contains('w')));
+      expect(find.descendant(of: find.byKey(const Key('box_waste')), matching: find.text('0 đ')), findsOneWidget);
+
+      await tester.scrollUntilVisible(find.byKey(const Key('week_prev')), -200);
+      await tester.tap(find.byKey(const Key('week_prev')));
+      await settle(tester);
+      expect(find.byKey(const Key('log_old')), findsOneWidget);
+    });
+
+    testWidgets('tuần chưa có bữa: không có lối tắt ở Trang chủ; màn Thống kê có hướng dẫn', (tester) async {
+      await pumpShell(tester);
+      expect(find.byKey(const Key('home_recap')), findsNothing);
+      await tester.tap(find.byKey(const Key('nav_account')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('stats_entry')));
+      await settle(tester);
+      expect(find.byKey(const Key('stats_empty')), findsOneWidget);
+    });
+
+    testWidgets('xoá món đã hết hạn: "Bỏ đi" ghi vào đồ bỏ phí, "Đã dùng hết" thì không', (tester) async {
+      pantry.state = PantryState(items: [
+        PantryItem(ingredient: const Ingredient(id: 'm', name: 'trứng', quantity: 4, unit: 'quả'), expiresOn: DateTime(2026, 11, 8)),
+        PantryItem(ingredient: const Ingredient(id: 'h', name: 'hành lá'), expiresOn: DateTime(2026, 11, 10)),
+        PantryItem(ingredient: const Ingredient(id: 'k', name: 'cà rốt', quantity: 2, unit: 'củ')),
+      ]);
+      await pumpShell(tester, tab: ShellDestination.fridge);
+      await tester.tap(find.byKey(const Key('pantry_delete_m')));
+      await tester.pumpAndSettle();
+      expect(find.text('"trứng" đã hết hạn'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('waste_toss')));
+      await settle(tester);
+      final w = logs.entries.single;
+      expect((w.kind, w.title, w.quantity, w.unit, w.day), (LogKind.wasted, 'trứng', 4.0, 'quả', DateTime(2026, 11, 11)));
+
+      await tester.tap(find.byKey(const Key('pantry_delete_h')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('waste_used')));
+      await settle(tester);
+      expect(logs.entries.length, 1, reason: 'đã dùng hết thì không tính là bỏ phí');
+
+      await tester.tap(find.byKey(const Key('pantry_delete_k')));
+      await settle(tester);
+      expect(find.byType(AlertDialog), findsNothing, reason: 'món còn hạn xoá luôn, không hỏi');
+      expect(pantry.state.items, isEmpty);
     });
   });
 }

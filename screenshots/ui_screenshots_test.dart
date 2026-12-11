@@ -13,6 +13,10 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:btl_ltdd/features/stats/view/stats_screen.dart';
+import 'package:btl_ltdd/features/stats/view/widgets/cook_done_sheet.dart';
+import 'package:btl_ltdd/features/stats/data/kitchen_log_repository.dart';
+import 'package:btl_ltdd/features/stats/providers/kitchen_log_provider.dart';
 import 'package:btl_ltdd/features/pantry/data/pantry_repository.dart';
 import 'package:btl_ltdd/features/pantry/providers/pantry_provider.dart';
 import 'package:btl_ltdd/features/admin/models/admin_user.dart';
@@ -201,6 +205,7 @@ class _Env {
     firestore: db,
     auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'alice', customClaim: {'admin': true})),
   );
+  late final logs = FirestoreKitchenLogRepository(firestore: db, auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'alice')));
   late final pantry = FirestorePantryRepository(firestore: db, auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'alice')));
   final store = CookingSessionStore(uidGetter: () => 'alice');
   final notifier = FakeTimerNotifier();
@@ -245,6 +250,7 @@ Future<void> _pump(WidgetTester tester, _Env env, Widget home, {String locale = 
               ChangeNotifierProvider(create: (_) => CommunityProvider(repository: env.community, recipes: env.repo)),
               ChangeNotifierProvider(create: (_) => AnnouncementProvider(repository: env.community)),
               ChangeNotifierProvider(create: (_) => PantryProvider(repository: env.pantry, now: () => _now)),
+              ChangeNotifierProvider(create: (_) => KitchenLogProvider(repository: env.logs, prefs: _NoPrefs(), now: () => _now)),
               ChangeNotifierProvider(create: (_) => AdminStatusProvider(repository: _NoTokenStream(env.admin))),
               Provider<PlannerRepository>.value(value: env.planner),
               ChangeNotifierProvider(create: (_) => ProfileProvider(repository: FakeProfileRepository())),
@@ -652,6 +658,71 @@ void main() {
     await _capture(tester, '25_tu_lanh');
   });
 
+  testWidgets('26 thống kê tuần', (tester) async {
+    final env = _Env();
+    await _seed(env.db);
+    final col = env.db.collection('kitchenLogs').doc('alice').collection('entries');
+    Future<void> log(String id, String kind, String title, String day, {int? servings, double? kcal, double? cost, int rescued = 0, double? q, String? unit}) =>
+        col.doc(id).set({
+          'ownerId': 'alice', 'kind': kind, 'title': title, 'day': day, 'servings': servings, 'kcal': kcal, 'cost': cost,
+          'rescued': rescued, 'quantity': q, 'unit': unit, 'createdAt': DateTime(2026, 11, 11),
+        });
+    await log('l1', 'cooked', 'Thịt kho trứng', '2026-11-09', servings: 4, kcal: 2480, cost: 96000, rescued: 2);
+    await log('l2', 'cooked', 'Canh chua cá lóc', '2026-11-09', servings: 3, kcal: 690, cost: 72000);
+    await log('l3', 'cooked', 'Trứng chiên hành', '2026-11-10', servings: 2, kcal: 420, cost: 14000, rescued: 1);
+    await log('l4', 'wasted', 'sữa tươi', '2026-11-10', q: 1, unit: 'hộp', cost: 9000);
+    await log('l5', 'cooked', 'Thịt kho trứng', '2026-11-11', servings: 2, kcal: 1240, cost: 48000);
+    await _pump(tester, env, const StatsScreen());
+    await settleShell(tester);
+    await _capture(tester, '26_thong_ke');
+  });
+
+  testWidgets('27 nấu xong trừ tủ lạnh', (tester) async {
+    final env = _Env();
+    await env.db.collection('pantries').doc('alice').set({
+      'ownerId': 'alice',
+      'items': [
+        {'id': 'p1', 'name': 'thịt ba chỉ', 'quantity': 0.8, 'unit': 'kg', 'expiresOn': '2026-11-12'},
+        {'id': 'p2', 'name': 'trứng vịt', 'quantity': 10, 'unit': 'quả', 'expiresOn': null},
+        {'id': 'p3', 'name': 'nước dừa', 'quantity': 400, 'unit': 'ml', 'expiresOn': '2026-11-13'},
+        {'id': 'p4', 'name': 'tỏi', 'quantity': 1, 'unit': 'củ', 'expiresOn': null},
+      ],
+      'imported': <String>[],
+    });
+    final recipe = Recipe(
+      id: 'thit-kho',
+      ownerId: 'alice',
+      title: 'Thịt kho trứng',
+      baseServings: 4,
+      ingredients: const [
+        Ingredient(id: 'a1', name: 'thịt ba chỉ', quantity: 500, unit: 'g', price: 75000, kcal: 2590),
+        Ingredient(id: 'a2', name: 'trứng vịt', quantity: 6, unit: 'quả', price: 24000, kcal: 780),
+        Ingredient(id: 'a3', name: 'nước dừa', quantity: 400, unit: 'ml', price: 15000, kcal: 76),
+        Ingredient(id: 'a6', name: 'tỏi băm', quantity: 3, unit: 'tép', price: 1000, kcal: 13),
+        Ingredient(id: 'a4', name: 'nước mắm', quantity: 3, unit: 'muỗng canh'),
+      ],
+      steps: const [RecipeStep(id: 'b1', order: 1, text: 'Kho')],
+    );
+    await _pump(
+      tester,
+      env,
+      Builder(
+        builder: (context) => Scaffold(
+          backgroundColor: Colors.black54,
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: Material(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              child: CookDoneSheet(recipe: recipe, servings: 4),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settleShell(tester);
+    await _capture(tester, '27_nau_xong');
+  });
+
   testWidgets('16 danh sách bằng tiếng Anh', (tester) async {
     final env = _Env();
     await _seed(env.db);
@@ -720,6 +791,8 @@ void main() {
       '23_cong_dong': 'Cộng đồng (đã kiểm duyệt)',
       '24_quan_tri_cong_dong': 'Quản trị: thống kê, hàng chờ duyệt',
       '25_tu_lanh': 'Tủ lạnh: hạn dùng, gợi ý món',
+      '26_thong_ke': 'Thống kê tuần, thẻ Tuần của bạn',
+      '27_nau_xong': 'Nấu xong: trừ tủ lạnh',
     };
     final names = captions.keys.where((n) => File('$_outDir/$n.png').existsSync()).toList();
     final images = <String, ui.Image>{};
@@ -842,4 +915,12 @@ class _NoTokenStream implements AdminRepository {
 
   @override
   Future<void> setLocked(String uid, bool locked) => _inner.setLocked(uid, locked);
+}
+
+/// Cài đặt thống kê trong bộ nhớ (không đụng SharedPreferences trong bộ chụp ảnh).
+class _NoPrefs implements StatsPrefs {
+  @override
+  Future<double?> loadEatOutPrice() async => null;
+  @override
+  Future<void> saveEatOutPrice(double price) async {}
 }

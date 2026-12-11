@@ -36,6 +36,14 @@ nữa đã được xoá khỏi repo.
   sắp hết hạn; gia vị cơ bản coi như luôn có. Gợi ý hiện ở mục Tủ lạnh và ở Trang chủ.
 - Đồ đã tick ở danh sách đi chợ chuyển vào tủ bằng một nút, không bị cộng hai lần.
 
+**Nấu xong và thống kê**
+- Nấu xong ở chế độ nấu, app hiện bảng "Nấu xong": xem trước đồ sẽ bị trừ khỏi tủ ("dùng 0,5 kg · còn
+  0,3 kg"), bỏ chọn dòng nào không muốn trừ rồi lưu bữa vào nhật ký bếp. Đổi g ↔ kg, ml ↔ l tự động.
+- Xoá một món đã hết hạn trong tủ thì app hỏi bỏ đi hay đã dùng hết; đồ bỏ đi được tính tiền ước tính.
+- Màn Thống kê (từ Trang chủ hoặc tab Tài khoản) xem từng tuần: số bữa, calo, tiền nguyên liệu, tiền tiết
+  kiệm so với ăn ngoài (giá một suất tự chỉnh được), tiền bỏ phí, biểu đồ theo ngày và nhật ký.
+- Thẻ "Tuần của bạn" tóm tắt cả tuần và chia sẻ được thành ảnh.
+
 **Cộng đồng**
 - Chia sẻ công thức, người khác bấm lưu về sổ của họ (thành bản riêng, sửa thoải mái).
 - Thả tim, xếp bài theo mới nhất hoặc nhiều tim nhất, lọc theo thẻ.
@@ -119,6 +127,8 @@ lib/
 ├── features/
 │   ├── recipes/           công thức, chế độ nấu, hẹn giờ, video
 │   ├── planner/           thực đơn tuần, danh sách đi chợ
+│   ├── pantry/            tủ lạnh, gợi ý món
+│   ├── stats/             nấu xong trừ tủ, nhật ký bếp, thống kê tuần
 │   ├── community/         chia sẻ, kiểm duyệt, thả tim, thông báo chung
 │   ├── admin/             bảng quản trị
 │   ├── account/           tab Tài khoản
@@ -151,8 +161,10 @@ code. Mỗi tính năng có một thư mục trong `specs/`:
 | [009](specs/009-editorial-redesign/spec.md) | Giao diện kiểu tạp chí, ảnh món thật |
 | [010](specs/010-soft-modern-ui/spec.md) | Giao diện hiện đại mềm mại, font Be Vietnam Pro |
 | [011](specs/011-fridge-suggestions/spec.md) | Tủ lạnh và gợi ý món (giai đoạn 3) |
+| [012](specs/012-cooking-log-stats/spec.md) | Nấu xong trừ tủ, nhật ký bếp, thống kê tuần (giai đoạn 4) |
 
-Còn muốn làm thêm: thống kê calo, chi tiêu theo tuần (giai đoạn 4).
+Đủ bốn giai đoạn rồi. Còn muốn làm thêm: tự lên thực đơn tuần theo ngân sách và đồ trong tủ, điều khiển
+bằng giọng nói khi đang nấu.
 
 ## Tham khảo
 

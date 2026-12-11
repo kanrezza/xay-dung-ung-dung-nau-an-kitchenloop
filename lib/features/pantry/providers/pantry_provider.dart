@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../planner/domain/shopping_builder.dart';
 import '../../recipes/models/ingredient.dart';
 import '../../recipes/models/recipe.dart';
+import '../../stats/domain/cook_logic.dart';
 import '../data/pantry_repository.dart';
 import '../domain/pantry_logic.dart';
 import '../models/pantry_item.dart';
@@ -73,6 +74,13 @@ class PantryProvider extends ChangeNotifier {
     final i = _state.items.indexWhere((x) => x.id == item.id);
     final items = i < 0 ? addToPantry(_state.items, item) : ([..._state.items]..[i] = item);
     return _save(_state.copyWith(items: items));
+  }
+
+  /// Nấu xong (spec 012): trừ các dòng người dùng đã chọn khỏi tủ.
+  Future<bool> applyCooking(Iterable<DeductionLine> selected) {
+    final lines = selected.toList();
+    if (lines.isEmpty) return Future.value(true);
+    return _save(_state.copyWith(items: applyDeduction(_state.items, lines)));
   }
 
   Future<bool> remove(String id) => _save(_state.copyWith(items: _state.items.where((x) => x.id != id).toList()));

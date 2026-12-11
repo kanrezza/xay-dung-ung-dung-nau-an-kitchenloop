@@ -406,6 +406,48 @@ await t('tài khoản bị khoá không ghi tủ lạnh', assertFails(setDoc(doc
 await t('admin không đọc tủ lạnh của người khác', assertFails(getDoc(doc(boss, 'pantries/pa'))));
 await t('chủ tài khoản xoá tủ lạnh', assertSucceeds(deleteDoc(doc(fridgeA, 'pantries/pa'))));
 
+console.log('\n== nhật ký bếp (spec 012) ==');
+const logA = env.authenticatedContext('la').firestore();
+const logB = env.authenticatedContext('lb').firestore();
+const entry = (owner, over = {}) => ({
+  ownerId: owner,
+  kind: 'cooked',
+  recipeId: 'r1',
+  title: 'Trứng chiên',
+  day: '2026-12-10',
+  servings: 2,
+  kcal: 420.5,
+  cost: 18000,
+  rescued: 1,
+  createdAt: serverTimestamp(),
+  ...over,
+});
+const waste = (owner, over = {}) => ({
+  ownerId: owner, kind: 'wasted', title: 'sữa tươi', day: '2026-12-10', quantity: 1, unit: 'hộp', cost: 9000,
+  rescued: 0, createdAt: serverTimestamp(), ...over,
+});
+await t('chủ tài khoản ghi một bữa đã nấu', assertSucceeds(setDoc(doc(logA, 'kitchenLogs/la/entries/e1'), entry('la'))));
+await t('chủ tài khoản ghi đồ bỏ phí', assertSucceeds(setDoc(doc(logA, 'kitchenLogs/la/entries/w1'), waste('la'))));
+await t('bữa chưa rõ calo/tiền (null) vẫn ghi được', assertSucceeds(setDoc(doc(logA, 'kitchenLogs/la/entries/e2'), entry('la', { kcal: null, cost: null }))));
+await t('chủ tài khoản đọc nhật ký theo tuần', assertSucceeds(getDocs(query(collection(logA, 'kitchenLogs/la/entries'), where('day', '>=', '2026-12-07'), where('day', '<=', '2026-12-13')))));
+await t('người khác không đọc nhật ký', assertFails(getDocs(collection(logB, 'kitchenLogs/la/entries'))));
+await t('người khác không ghi vào nhật ký', assertFails(setDoc(doc(logB, 'kitchenLogs/la/entries/x'), entry('la'))));
+await t('ghi vào thư mục mình nhưng ownerId người khác bị chặn', assertFails(setDoc(doc(logB, 'kitchenLogs/lb/entries/x'), entry('la'))));
+await t('không sửa dòng nhật ký', assertFails(updateDoc(doc(logA, 'kitchenLogs/la/entries/e1'), { cost: 1 })));
+await t('loại lạ bị chặn', assertFails(setDoc(doc(logA, 'kitchenLogs/la/entries/x1'), entry('la', { kind: 'eaten' }))));
+await t('trường lạ bị chặn', assertFails(setDoc(doc(logA, 'kitchenLogs/la/entries/x2'), entry('la', { role: 'admin' }))));
+await t('ngày sai định dạng bị chặn', assertFails(setDoc(doc(logA, 'kitchenLogs/la/entries/x3'), entry('la', { day: '10/12/2026' }))));
+await t('tiền âm bị chặn', assertFails(setDoc(doc(logA, 'kitchenLogs/la/entries/x4'), entry('la', { cost: -5 }))));
+await t('số suất 0 bị chặn', assertFails(setDoc(doc(logA, 'kitchenLogs/la/entries/x5'), entry('la', { servings: 0 }))));
+await t('tên quá 120 ký tự bị chặn', assertFails(setDoc(doc(logA, 'kitchenLogs/la/entries/x6'), entry('la', { title: 'a'.repeat(121) }))));
+await t('thiếu tên bị chặn', assertFails(setDoc(doc(logA, 'kitchenLogs/la/entries/x7'), entry('la', { title: '' }))));
+await t('tự đặt createdAt bị chặn', assertFails(setDoc(doc(logA, 'kitchenLogs/la/entries/x8'), entry('la', { createdAt: Timestamp.fromDate(new Date('2020-01-01')) }))));
+await t('chưa đăng nhập không đọc nhật ký', assertFails(getDocs(collection(anon, 'kitchenLogs/la/entries'))));
+await t('tài khoản bị khoá không ghi nhật ký', assertFails(setDoc(doc(locked, 'kitchenLogs/lock/entries/e'), entry('lock'))));
+await t('admin không đọc nhật ký của người khác', assertFails(getDocs(collection(boss, 'kitchenLogs/la/entries'))));
+await t('người khác không xoá dòng nhật ký', assertFails(deleteDoc(doc(logB, 'kitchenLogs/la/entries/e1'))));
+await t('chủ tài khoản xoá dòng ghi nhầm', assertSucceeds(deleteDoc(doc(logA, 'kitchenLogs/la/entries/e1'))));
+
 console.log('\n== collection của bản cũ: khoá ghi ==');
 await t('alice không sửa được món cũ của mình', assertFails(updateDoc(doc(alice, 'foods/f1'), { title: 'mới' })));
 await t('alice không xoá được món cũ của mình', assertFails(deleteDoc(doc(alice, 'foods/f1'))));

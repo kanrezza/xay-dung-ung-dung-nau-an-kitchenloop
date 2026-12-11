@@ -21,6 +21,8 @@ import 'features/community/providers/community_provider.dart';
 import 'features/pantry/data/pantry_repository.dart';
 import 'features/pantry/providers/pantry_provider.dart';
 import 'features/planner/data/planner_repository.dart';
+import 'features/stats/data/kitchen_log_repository.dart';
+import 'features/stats/providers/kitchen_log_provider.dart';
 import 'features/planner/providers/meal_plan_provider.dart';
 import 'features/planner/providers/shopping_provider.dart';
 import 'services/auth_service.dart';
@@ -134,6 +136,11 @@ class MyApp extends StatelessWidget {
           create: (_) => FirestorePantryRepository(firestore: FirebaseFirestore.instance, auth: FirebaseAuth.instance),
         ),
         ChangeNotifierProvider(create: (ctx) => PantryProvider(repository: ctx.read<PantryRepository>())),
+        // Nhật ký bếp và thống kê tuần (spec 012).
+        Provider<KitchenLogRepository>(
+          create: (_) => FirestoreKitchenLogRepository(firestore: FirebaseFirestore.instance, auth: FirebaseAuth.instance),
+        ),
+        ChangeNotifierProvider(create: (ctx) => KitchenLogProvider(repository: ctx.read<KitchenLogRepository>())),
         // Video hướng dẫn (spec 006): nén rồi cắt mẩu lưu trong Firestore.
         Provider<VideoRepository>(
           create: (_) => FirestoreVideoRepository(firestore: FirebaseFirestore.instance, auth: FirebaseAuth.instance),

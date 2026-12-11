@@ -212,6 +212,41 @@ service cloud.firestore {
       allow delete: if signedIn() && uid == request.auth.uid;
     }
 
+    // ===================== NHẬT KÝ BẾP (spec 012) =====================
+    // Mỗi bữa đã nấu / món bỏ phí là một dòng. Chỉ chủ tài khoản (không bị khoá) đọc, tạo, xoá;
+    // không sửa. Admin không đọc được (dữ liệu riêng).
+    function optNum(d, k, max) {
+      return !d.keys().hasAny([k]) || d[k] == null || (d[k] is number && d[k] >= 0 && d[k] <= max);
+    }
+    function optStr(d, k, max) {
+      return !d.keys().hasAny([k]) || d[k] == null || (d[k] is string && d[k].size() <= max);
+    }
+    function validLogEntry(uid, d) {
+      return d.keys().hasOnly(['ownerId', 'kind', 'recipeId', 'title', 'day', 'servings', 'quantity', 'unit',
+                               'kcal', 'cost', 'rescued', 'createdAt'])
+        && d.keys().hasAll(['ownerId', 'kind', 'title', 'day', 'rescued', 'createdAt'])
+        && d.ownerId == uid
+        && d.kind in ['cooked', 'wasted']
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 120
+        && d.day is string && d.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && optStr(d, 'recipeId', 128)
+        && optStr(d, 'unit', 20)
+        && (!d.keys().hasAny(['servings']) || d.servings == null
+            || (d.servings is int && d.servings >= 1 && d.servings <= 100))
+        && optNum(d, 'quantity', 1000000)
+        && optNum(d, 'kcal', 1000000)
+        && optNum(d, 'cost', 1000000000)
+        && d.rescued is int && d.rescued >= 0 && d.rescued <= 300
+        && d.createdAt == request.time;
+    }
+    match /kitchenLogs/{uid}/entries/{entryId} {
+      allow read: if signedIn() && notLocked() && uid == request.auth.uid;
+      allow create: if signedIn() && notLocked() && uid == request.auth.uid
+        && validLogEntry(uid, request.resource.data);
+      allow update: if false;
+      allow delete: if signedIn() && uid == request.auth.uid;
+    }
+
     // ===================== CỘNG ĐỒNG (spec 004) =====================
     // Kiểm duyệt TỰ ĐỘNG ở đây (không chỉ ở ứng dụng). Các mẫu regex khớp với
     // lib/features/community/domain/moderation.dart (có test kiểm tra).
