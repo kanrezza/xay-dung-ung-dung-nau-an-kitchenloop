@@ -1,187 +1,304 @@
 # KitchenLoop
 
-App nấu ăn viết bằng Flutter + Firebase, làm cho bài tập lớn môn Lập trình di động.
+Ứng dụng di động quản lý trọn vòng nấu ăn tại nhà: lưu công thức, lên thực đơn tuần, đi chợ, theo dõi tủ lạnh,
+nấu theo từng bước và thống kê chi tiêu. Xây dựng bằng Flutter và Firebase.
 
-Ý tưởng đơn giản: lưu công thức của mình, xếp thực đơn cho cả tuần, app tự gom ra danh sách đi chợ,
-rồi lúc đứng bếp thì mở chế độ nấu từng bước (chữ to, màn hình không tự tắt, có hẹn giờ). Ai muốn thì
-chia sẻ món lên tab Cộng đồng cho người khác xem và lưu về.
+![Flutter](https://img.shields.io/badge/Flutter-3.41-02569B?logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-3.11-0175C2?logo=dart&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore-DD2C00?logo=firebase&logoColor=white)
+![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
 
-App ban đầu sửa từ một app nấu ăn có sẵn (Repicea), sau đó mình viết lại gần hết. Phần code cũ không dùng
-nữa đã được xoá khỏi repo.
+<p align="center">
+  <img src="docs/images/cong-thuc.webp" width="24%" alt="Sổ công thức">
+  <img src="docs/images/chi-tiet.webp" width="24%" alt="Chi tiết công thức">
+  <img src="docs/images/che-do-nau.webp" width="24%" alt="Chế độ nấu từng bước">
+  <img src="docs/images/thuc-don-tuan.webp" width="24%" alt="Thực đơn tuần">
+</p>
+<p align="center">
+  <img src="docs/images/tu-lanh.webp" width="24%" alt="Tủ lạnh và gợi ý món">
+  <img src="docs/images/thong-ke.webp" width="24%" alt="Thống kê bếp theo tuần">
+  <img src="docs/images/cong-dong.webp" width="24%" alt="Cộng đồng">
+  <img src="docs/images/che-do-toi.webp" width="24%" alt="Giao diện tối">
+</p>
 
-## App làm được gì
+## Mục lục
 
-**Công thức**
-- Nguyên liệu nhập có cấu trúc (tên, số lượng, đơn vị, giá, kcal), các bước tách riêng, bước nào cũng gắn
-  được thời gian.
-- Đổi số người ăn thì số lượng nguyên liệu tự nhân/chia theo.
-- Gắn thẻ kiểu "món sinh viên", "nhanh"; tìm kiếm gõ không dấu vẫn ra.
-- Mỗi công thức gắn được một video hướng dẫn (quay hoặc chọn từ máy, tối đa 3 phút).
-- Có nút thêm sẵn 12 món Việt (cơm rang dưa bò, bún chả, cá kho tộ, chè đậu xanh…) để có dữ liệu dùng thử.
+- [Giới thiệu](#giới-thiệu)
+- [Tính năng](#tính-năng)
+- [Công nghệ](#công-nghệ)
+- [Kiến trúc](#kiến-trúc)
+- [Dữ liệu và bảo mật](#dữ-liệu-và-bảo-mật)
+- [Cài đặt](#cài-đặt)
+- [Kiểm thử](#kiểm-thử)
+- [Cấp quyền quản trị](#cấp-quyền-quản-trị)
+- [Quy trình phát triển](#quy-trình-phát-triển)
+- [Hướng phát triển](#hướng-phát-triển)
+- [Nguồn tham khảo và giấy phép](#nguồn-tham-khảo-và-giấy-phép)
 
-**Nấu**
-- Chế độ nấu: mỗi màn một bước, vuốt qua lại, màn hình luôn sáng.
-- Hẹn giờ cho từng bước, chạy được nhiều cái cùng lúc, app ở nền vẫn báo.
-- Đang nấu dở mà thoát ra thì lần sau vào nấu tiếp đúng bước đó.
+## Giới thiệu
 
-**Thực đơn và đi chợ**
-- Xếp món vào bữa sáng/trưa/tối cho 7 ngày, chọn số người ăn.
-- Danh sách đi chợ tự gộp nguyên liệu của cả tuần (g với kg, ml với lít được cộng chung), tick món đã mua,
-  thêm được món lẻ.
+KitchenLoop là bài tập lớn môn Lập trình di động. Các ứng dụng nấu ăn thường chỉ giải quyết một khâu, như tra công
+thức hoặc ghi danh sách mua đồ. KitchenLoop nối các khâu đó lại bằng một mô hình nguyên liệu dùng chung (tên, số
+lượng, đơn vị, giá, kcal), nên dữ liệu nhập một lần được dùng lại ở mọi bước:
 
-**Tủ lạnh**
-- Ghi lại đồ đang có bằng một dòng gõ nhanh ("3 quả trứng") hoặc form có hạn dùng; món trùng tự cộng dồn.
-- Đồ sắp hết hạn (còn ≤ 2 ngày) và đã hết hạn được đánh dấu.
-- Gợi ý món nấu được từ tủ: món đủ đồ trước, món thiếu 1–2 thứ sau (ghi rõ thiếu gì), ưu tiên món dùng đồ
-  sắp hết hạn; gia vị cơ bản coi như luôn có. Gợi ý hiện ở mục Tủ lạnh và ở Trang chủ.
-- Đồ đã tick ở danh sách đi chợ chuyển vào tủ bằng một nút, không bị cộng hai lần.
-
-**Nấu xong và thống kê**
-- Nấu xong ở chế độ nấu, app hiện bảng "Nấu xong": xem trước đồ sẽ bị trừ khỏi tủ ("dùng 0,5 kg · còn
-  0,3 kg"), bỏ chọn dòng nào không muốn trừ rồi lưu bữa vào nhật ký bếp. Đổi g ↔ kg, ml ↔ l tự động.
-- Xoá một món đã hết hạn trong tủ thì app hỏi bỏ đi hay đã dùng hết; đồ bỏ đi được tính tiền ước tính.
-- Màn Thống kê (từ Trang chủ hoặc tab Tài khoản) xem từng tuần: số bữa, calo, tiền nguyên liệu, tiền tiết
-  kiệm so với ăn ngoài (giá một suất tự chỉnh được), tiền bỏ phí, biểu đồ theo ngày và nhật ký.
-- Thẻ "Tuần của bạn" tóm tắt cả tuần và chia sẻ được thành ảnh.
-
-**Nhắc bếp mỗi ngày**
-- Bật ở tab Tài khoản và chọn giờ (mặc định 17:00). Mỗi ngày một thông báo, ví dụ "Trứng sắp hết hạn ·
-  Thử nấu Trứng chiên hành", hoặc "Tối nay nấu Thịt kho trứng · Tủ còn thiếu: nước dừa".
-- Lời nhắc soạn ngay trên máy từ tủ lạnh, thực đơn và sổ công thức, hẹn sẵn 3 ngày tới và soạn lại mỗi khi
-  dữ liệu đổi. Ngày không có gì đáng nhắc thì im lặng. Không cần máy chủ.
-
-**Cộng đồng**
-- Chia sẻ công thức, người khác bấm lưu về sổ của họ (thành bản riêng, sửa thoải mái).
-- Thả tim, xếp bài theo mới nhất hoặc nhiều tim nhất, lọc theo thẻ.
-- Bài đăng được kiểm duyệt tự động ngay ở Firestore rules: chặn bài quá sơ sài, gõ bừa, có link, có từ cấm,
-  hoặc đăng liên tục. Bài nào bị 3 người báo cáo thì tự ẩn chờ duyệt.
-- Không có theo dõi hay bình luận, cố ý để app không thành mạng xã hội.
-
-**Quản trị**
-- Tài khoản admin có bảng quản trị riêng: số liệu tài khoản và bài đăng, hàng chờ duyệt, khoá/mở khoá
-  tài khoản, ghim bài nổi bật, đăng thông báo chung cho mọi người.
-- Admin vẫn không đọc được công thức riêng của ai.
-
-Giao diện kiểu "hiện đại mềm mại": thẻ trắng bo góc lớn, ô pastel có emoji, thanh tab đen dạng viên thuốc,
-nút đen bo tròn, font Be Vietnam Pro; chuyển màn và cuộn kiểu iOS; có chế độ tối. Món mẫu có sẵn ảnh, người
-dùng tự thêm ảnh cho món của mình (ảnh nén lưu trong Firestore).
-
-Ngoài ra: đăng nhập bằng email, tab Tài khoản (ảnh đại diện, tên, đổi mật khẩu), tiếng Việt và tiếng Anh,
-xem công thức và nấu được cả khi mất mạng.
-
-## Chạy thử
-
-Cần Flutter SDK và một project Firebase có bật Authentication và Firestore.
-
-```bash
-flutter pub get
-flutter run
+```mermaid
+flowchart LR
+    A[Công thức] --> B[Thực đơn tuần]
+    B --> C[Danh sách đi chợ]
+    C --> D[Tủ lạnh]
+    D --> E[Chế độ nấu]
+    E --> F[Nhật ký và thống kê]
+    D -. gợi ý món .-> A
 ```
 
-Repo đang trỏ tới project Firebase của mình (`lib/firebase_options.dart`). Nếu clone về chạy riêng thì
-tạo project Firebase khác rồi chạy `flutterfire configure` để sinh lại file cấu hình, sau đó đẩy rules lên:
+Giao diện có tiếng Việt và tiếng Anh, chế độ sáng và tối. Công thức đã tải và chế độ nấu dùng được khi mất mạng.
 
-```bash
-firebase deploy --only firestore:rules,storage --project <id-project>
+## Tính năng
+
+### Công thức
+
+- Nguyên liệu có cấu trúc, các bước nấu tách riêng, mỗi bước đặt được thời gian.
+- Đổi số người ăn thì số lượng nguyên liệu tự tính lại.
+- Gắn thẻ, lọc theo thẻ, tìm kiếm không cần gõ dấu.
+- Đính kèm ảnh món và một video hướng dẫn tối đa 3 phút.
+- Bộ 12 công thức món Việt thêm nhanh để dùng thử.
+
+### Chế độ nấu
+
+- Mỗi màn hình một bước, chữ lớn, màn hình luôn sáng.
+- Nhiều hẹn giờ chạy song song, báo cả khi ứng dụng ở nền.
+- Thoát giữa chừng vẫn nấu tiếp được đúng bước đang dở.
+
+### Thực đơn và đi chợ
+
+- Xếp món cho ba bữa trong bảy ngày, chọn số người ăn cho từng món.
+- Danh sách đi chợ tự gộp nguyên liệu cả tuần và quy đổi đơn vị (g và kg, ml và lít).
+- Thêm món lẻ, đánh dấu đã mua, chuyển đồ đã mua vào tủ lạnh bằng một nút.
+
+### Tủ lạnh
+
+- Thêm đồ bằng một dòng ("3 quả trứng") hoặc biểu mẫu có hạn dùng; đồ trùng tự cộng dồn.
+- Đánh dấu đồ đã hết hạn và đồ còn từ 2 ngày trở xuống.
+- Gợi ý món nấu được từ đồ đang có, ghi rõ nguyên liệu còn thiếu, ưu tiên món dùng đồ sắp hết hạn.
+
+### Nhật ký bếp và thống kê
+
+- Nấu xong thì xem trước và chọn phần nguyên liệu sẽ trừ khỏi tủ lạnh, rồi lưu bữa vào nhật ký.
+- Thống kê theo tuần: số bữa, calo, tiền nguyên liệu, tiền tiết kiệm so với ăn ngoài, đồ bỏ phí.
+- Thẻ "Tuần của bạn" chia sẻ được thành ảnh.
+
+### Nhắc bếp mỗi ngày
+
+- Thông báo vào giờ tự chọn, nội dung lấy từ tủ lạnh, thực đơn và sổ công thức.
+- Soạn và hẹn ngay trên thiết bị, không cần máy chủ. Ngày không có gì cần nhắc thì không gửi.
+
+### Cộng đồng
+
+- Chia sẻ công thức, lưu công thức của người khác về sổ riêng, thả tim, lọc theo thẻ.
+- Kiểm duyệt tự động ngay ở Firestore Security Rules: chặn nội dung sơ sài, liên kết, từ cấm và đăng dồn dập.
+- Bài bị 3 người báo cáo tự ẩn và vào hàng chờ duyệt.
+
+### Quản trị
+
+- Số liệu tài khoản và bài đăng, hàng chờ duyệt, ghim bài nổi bật, thông báo chung.
+- Khoá và mở khoá tài khoản. Quản trị viên không đọc được dữ liệu riêng như công thức, tủ lạnh, nhật ký bếp.
+
+## Công nghệ
+
+| Thành phần | Lựa chọn |
+|---|---|
+| Ứng dụng | Flutter 3.41, Dart 3.11 |
+| Quản lý trạng thái | Provider |
+| Đăng nhập | Firebase Authentication (email và mật khẩu) |
+| Cơ sở dữ liệu | Cloud Firestore, bật lưu đệm trên máy để dùng khi mất mạng |
+| Thông báo | `flutter_local_notifications` |
+| Đa ngôn ngữ | `easy_localization` |
+| Video | `video_compress`, `video_player` |
+| Kiểm thử | `flutter_test`, `fake_cloud_firestore`, Firebase Emulator Suite |
+
+Ứng dụng không dùng Cloud Storage vì dịch vụ này cần gói trả phí. Ảnh được nén và lưu trong Firestore; video được
+nén rồi chia thành các phần tối đa 750 KB.
+
+## Kiến trúc
+
+Mã nguồn chia theo tính năng. Mỗi tính năng gồm các lớp tách biệt:
+
+```mermaid
+flowchart LR
+    V["view<br/>màn hình, widget"] --> P["providers<br/>trạng thái"]
+    P --> D["domain<br/>logic thuần Dart"]
+    P --> R["data<br/>repository"]
+    R --> F[("Firebase")]
 ```
 
-Ảnh và video không để trên Cloud Storage (gói miễn phí không còn dùng được): ảnh đại diện lưu thẳng trong
-hồ sơ Firestore, video được nén rồi cắt thành từng mẩu nhỏ dưới 750 KB để lưu trong Firestore.
-
-## Cấp quyền admin
-
-Quyền admin là custom claim của Firebase Auth, chỉ cấp được bằng script chạy trên máy, trong app không có
-nút nào tự nâng quyền.
-
-1. Firebase Console → Project settings → Service accounts → Generate new private key, lưu thành
-   `tool/admin_tool/service-account.json` (file này đã nằm trong `.gitignore`, đừng commit).
-2. Đăng ký tài khoản trong app như bình thường.
-3. Chạy:
-
-```bash
-cd tool/admin_tool && npm install
-node index.mjs grant <email>       # cấp quyền admin
-node index.mjs revoke <email>      # thu quyền
-node index.mjs list                # xem ai đang là admin
-node index.mjs seed-demo <email>   # thêm vài công thức mẫu cho tài khoản demo
-```
-
-Đăng nhập lại bằng tài khoản đó là thấy bảng quản trị ở Trang chủ.
-
-## Kiểm thử
-
-```bash
-flutter analyze
-flutter test
-```
-
-Rules được test riêng trên Firebase Emulator (cần JDK 21 và Firebase CLI):
-
-```bash
-cd rules_test && npm install
-npm test
-```
-
-Mấy thứ như hẹn giờ báo khi app ở nền hay chạy trên iOS thì phải thử bằng máy thật, danh sách nằm trong
-[quickstart của spec 001](specs/001-structured-recipe-cooking-mode/quickstart.md).
-
-## Code nằm ở đâu
+- Màn hình không gọi Firebase trực tiếp mà đi qua provider và repository.
+- Logic nghiệp vụ như gộp nguyên liệu, đổi khẩu phần, gợi ý món nằm trong `domain`, kiểm thử được mà không cần thiết bị.
 
 ```text
 lib/
-├── main.dart              khởi tạo Firebase, đăng ký provider
+├── main.dart              Khởi tạo Firebase và đăng ký provider
+├── app_theme.dart         Giao diện sáng và tối
 ├── features/
-│   ├── recipes/           công thức, chế độ nấu, hẹn giờ, video
-│   ├── planner/           thực đơn tuần, danh sách đi chợ
-│   ├── pantry/            tủ lạnh, gợi ý món
-│   ├── stats/             nấu xong trừ tủ, nhật ký bếp, thống kê tuần
-│   ├── reminders/         nhắc bếp mỗi ngày (thông báo cục bộ)
-│   ├── community/         chia sẻ, kiểm duyệt, thả tim, thông báo chung
-│   ├── admin/             bảng quản trị
-│   ├── account/           tab Tài khoản
-│   └── home/              trang chủ và khung 5 tab
-└── view/auth/             đăng nhập, đăng ký, quên mật khẩu
-firestore.rules            phân quyền và kiểm duyệt
-rules_test/                test rules trên emulator
-tool/admin_tool/           script cấp quyền admin
-specs/                     tài liệu từng tính năng
+│   ├── recipes/           Công thức, chế độ nấu, hẹn giờ, video
+│   ├── planner/           Thực đơn tuần, danh sách đi chợ
+│   ├── pantry/            Tủ lạnh, gợi ý món
+│   ├── stats/             Nhật ký bếp, thống kê tuần
+│   ├── reminders/         Nhắc bếp mỗi ngày
+│   ├── community/         Chia sẻ, kiểm duyệt, thông báo chung
+│   ├── admin/             Bảng quản trị
+│   ├── account/           Hồ sơ và cài đặt
+│   └── home/              Trang chủ, khung điều hướng
+├── services/              Dịch vụ đăng nhập
+└── view/auth/             Đăng nhập, đăng ký, quên mật khẩu
+
+assets/                    Bản dịch, ảnh món mẫu, phông chữ
+firestore.rules            Phân quyền và kiểm duyệt
+rules_test/                Kiểm thử rules trên emulator
+test/                      Unit test, repository test, widget test
+tool/admin_tool/           Công cụ cấp quyền quản trị
+specs/                     Tài liệu đặc tả từng tính năng
 ```
 
-Mỗi tính năng chia thành `models`, `domain` (logic thuần, có unit test), `data` (chỗ duy nhất gọi
-Firebase), `providers` và `view`. Màn hình cố giữ dưới khoảng 300 dòng.
+## Dữ liệu và bảo mật
 
-## Cách làm
+Quyền truy cập được kiểm tra ở máy chủ bằng [firestore.rules](firestore.rules). Đường dẫn không khai báo mặc định bị
+từ chối.
 
-Mình làm theo quy trình [Spec Kit](https://github.com/github/spec-kit): viết spec → lên plan → chia task →
-code. Mỗi tính năng có một thư mục trong `specs/`:
+| Collection | Nội dung | Ai đọc được |
+|---|---|---|
+| `users` | Hồ sơ, trạng thái khoá | Chủ tài khoản, quản trị viên |
+| `recipes` | Công thức và các phần video | Chủ công thức |
+| `weekPlans`, `shoppingLists` | Thực đơn và danh sách đi chợ theo tuần | Chủ tài khoản |
+| `pantries` | Đồ trong tủ lạnh | Chủ tài khoản |
+| `kitchenLogs` | Bữa đã nấu, đồ bỏ phí | Chủ tài khoản |
+| `communityPosts` | Công thức đã chia sẻ | Người đã đăng nhập; bài ẩn chỉ tác giả và quản trị viên |
+| `appConfig` | Thông báo chung | Người đã đăng nhập |
+
+- Người dùng không thể tự cấp quyền quản trị hoặc tự mở khoá tài khoản.
+- Tài khoản bị khoá không đọc, thêm hay sửa được công thức, thực đơn, tủ lạnh và bài cộng đồng.
+
+## Cài đặt
+
+### Yêu cầu
+
+- Flutter 3.41 trở lên và JDK 17
+- Thiết bị hoặc máy ảo Android 7.0 (API 24) trở lên
+- Một project Firebase đã bật **Authentication** (Email/Password) và **Cloud Firestore**
+- [Firebase CLI](https://firebase.google.com/docs/cli) và
+  [FlutterFire CLI](https://firebase.google.com/docs/flutter/setup)
+
+### Các bước
+
+1. Tải mã nguồn và cài thư viện:
+
+   ```bash
+   git clone https://github.com/kanrezza/xay-dung-ung-dung-nau-an-kitchenloop.git
+   cd xay-dung-ung-dung-nau-an-kitchenloop
+   flutter pub get
+   ```
+
+2. Kết nối với project Firebase của bạn. Lệnh này tạo `android/app/google-services.json` (không có trong repo) và
+   ghi lại `lib/firebase_options.dart`:
+
+   ```bash
+   firebase login
+   flutterfire configure --project=<id-project>
+   ```
+
+3. Triển khai rules cho Firestore:
+
+   ```bash
+   firebase deploy --only firestore:rules --project <id-project>
+   ```
+
+4. Chạy ứng dụng:
+
+   ```bash
+   flutter run
+   ```
+
+Để tạo bản cài đặt Android, chạy `flutter build apk --release`. Tệp APK nằm ở
+`build/app/outputs/flutter-apk/app-release.apk`.
+
+> **Nền tảng:** dự án hiện được cấu hình và chạy thử trên Android. Muốn chạy trên iOS, hãy chọn thêm iOS khi chạy
+> `flutterfire configure`.
+
+## Kiểm thử
+
+| Phạm vi | Lệnh | Kết quả gần nhất |
+|---|---|---|
+| Phân tích tĩnh | `flutter analyze` | Không có cảnh báo |
+| Unit, repository và widget test | `flutter test` | 771 đạt |
+| Firestore và Storage rules | `cd rules_test && npm install && npm test` | 294 đạt |
+
+Kiểm thử rules chạy trên Firebase Emulator, cần Node.js, Firebase CLI và JDK 21. Các hạng mục phải thử trên thiết bị
+thật được liệt kê trong [quickstart của spec 001](specs/001-structured-recipe-cooking-mode/quickstart.md).
+
+Ảnh màn hình trong tài liệu này được dựng từ giao diện thật với dữ liệu mẫu:
+
+```bash
+flutter test screenshots/ui_screenshots_test.dart   # ảnh nằm ở screenshots/out/
+```
+
+## Cấp quyền quản trị
+
+Quyền quản trị là custom claim của Firebase Authentication, chỉ cấp được bằng công cụ dòng lệnh chạy ngoài ứng dụng.
+
+1. Vào Firebase Console → Project settings → Service accounts → **Generate new private key**, lưu thành
+   `tool/admin_tool/service-account.json`. Tệp này đã có trong `.gitignore`, tuyệt đối không commit.
+2. Đăng ký tài khoản trong ứng dụng.
+3. Cài đặt và cấp quyền:
+
+   ```bash
+   cd tool/admin_tool
+   npm install
+   node index.mjs grant <email>
+   ```
+
+4. Đăng xuất rồi đăng nhập lại để quyền có hiệu lực.
+
+| Lệnh | Tác dụng |
+|---|---|
+| `node index.mjs grant <email>` | Cấp quyền quản trị |
+| `node index.mjs revoke <email>` | Thu quyền quản trị |
+| `node index.mjs list` | Liệt kê tài khoản quản trị |
+| `node index.mjs seed-demo <email>` | Thêm 6 công thức mẫu cho tài khoản |
+
+## Quy trình phát triển
+
+Dự án theo quy trình [Spec Kit](https://github.com/github/spec-kit): đặc tả, lập kế hoạch, chia công việc rồi mới lập
+trình. Nguyên tắc chung nằm trong [constitution](.specify/memory/constitution.md).
 
 | Spec | Nội dung |
 |---|---|
-| [001](specs/001-structured-recipe-cooking-mode/spec.md) | Công thức có cấu trúc, chế độ nấu từng bước |
-| [002](specs/002-admin-minimal/spec.md) | Quản trị cơ bản: khoá/mở khoá tài khoản |
-| [003](specs/003-meal-plan-shopping-ui/spec.md) | Thực đơn tuần, danh sách đi chợ, giao diện mới |
+| [001](specs/001-structured-recipe-cooking-mode/spec.md) | Công thức có cấu trúc và chế độ nấu từng bước |
+| [002](specs/002-admin-minimal/spec.md) | Quản trị cơ bản, khoá và mở khoá tài khoản |
+| [003](specs/003-meal-plan-shopping-ui/spec.md) | Thực đơn tuần và danh sách đi chợ |
 | [004](specs/004-community-sharing/spec.md) | Chia sẻ công thức, kiểm duyệt tự động, báo cáo |
-| [005](specs/005-account-tab/spec.md) | Tab Tài khoản, ảnh đại diện |
+| [005](specs/005-account-tab/spec.md) | Tab Tài khoản và ảnh đại diện |
 | [006](specs/006-recipe-video/spec.md) | Video hướng dẫn nấu |
 | [007](specs/007-community-admin-upgrade/spec.md) | Thả tim, bài nổi bật, thông báo chung, bảng quản trị |
 | [008](specs/008-apple-style-ui/spec.md) | Giao diện phong cách Apple |
-| [009](specs/009-editorial-redesign/spec.md) | Giao diện kiểu tạp chí, ảnh món thật |
-| [010](specs/010-soft-modern-ui/spec.md) | Giao diện hiện đại mềm mại, font Be Vietnam Pro |
-| [011](specs/011-fridge-suggestions/spec.md) | Tủ lạnh và gợi ý món (giai đoạn 3) |
-| [012](specs/012-cooking-log-stats/spec.md) | Nấu xong trừ tủ, nhật ký bếp, thống kê tuần (giai đoạn 4) |
-| [013](specs/013-daily-kitchen-reminder/spec.md) | Nhắc bếp mỗi ngày: đồ sắp hết hạn, món đã lên thực đơn |
+| [009](specs/009-editorial-redesign/spec.md) | Giao diện kiểu tạp chí và ảnh món thật |
+| [010](specs/010-soft-modern-ui/spec.md) | Giao diện hiện đại mềm mại (đang dùng) |
+| [011](specs/011-fridge-suggestions/spec.md) | Tủ lạnh và gợi ý món |
+| [012](specs/012-cooking-log-stats/spec.md) | Trừ tủ lạnh khi nấu xong, nhật ký bếp, thống kê tuần |
+| [013](specs/013-daily-kitchen-reminder/spec.md) | Nhắc bếp mỗi ngày |
 
-Đủ bốn giai đoạn rồi. Còn muốn làm thêm: tự lên thực đơn tuần theo ngân sách và đồ trong tủ, điều khiển
-bằng giọng nói khi đang nấu.
+## Hướng phát triển
 
-## Tham khảo
+- Tự lên thực đơn tuần theo ngân sách và đồ đang có trong tủ lạnh.
+- Điều khiển chế độ nấu bằng giọng nói.
 
-- Ý tưởng danh sách đi chợ và thực đơn lấy từ [KitchenOwl](https://github.com/TomBursch/kitchenowl), phần đổi
-  khẩu phần lấy ý từ [Mealie](https://docs.mealie.io/). Chỉ tham khảo cách làm, không chép code.
-- Ảnh món mẫu lấy từ [Wikimedia Commons](https://commons.wikimedia.org) theo giấy phép CC0, CC BY và CC BY-SA;
-  tên tác giả và giấy phép từng ảnh ở [assets/images/dishes/CREDITS.md](assets/images/dishes/CREDITS.md).
-- Font [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) theo giấy phép SIL Open Font License
-  ([assets/fonts/OFL-BeVietnamPro.txt](assets/fonts/OFL-BeVietnamPro.txt)).
-- Có dùng công cụ AI hỗ trợ khi viết code, test và tài liệu; mình đã đọc lại và chạy thử toàn bộ.
-  <!-- TODO(tác giả): ghi tên người bạn cùng lớp có bài làm được tham khảo và xác nhận đã được người đó đồng ý
-       trước khi đưa repo lên công khai. Nếu giảng viên có quy định về việc tham khảo bài khác, hãy làm theo. -->
+## Nguồn tham khảo và giấy phép
+
+- Dự án phát triển từ ứng dụng nấu ăn có sẵn Repicea; phần lớn mã nguồn đã được viết lại.
+- Ý tưởng danh sách đi chợ và thực đơn tham khảo từ [KitchenOwl](https://github.com/TomBursch/kitchenowl), phần đổi khẩu
+  phần tham khảo từ [Mealie](https://docs.mealie.io/). Không sao chép mã nguồn của hai dự án này.
+- Ảnh món mẫu, gồm cả ảnh xuất hiện trong ảnh màn hình, lấy từ [Wikimedia Commons](https://commons.wikimedia.org) theo
+  giấy phép CC0, CC BY và CC BY-SA. Tác giả và giấy phép từng ảnh: [CREDITS.md](assets/images/dishes/CREDITS.md).
+- Phông chữ [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) theo
+  [SIL Open Font License](assets/fonts/OFL-BeVietnamPro.txt).
+- Có sử dụng công cụ AI hỗ trợ viết mã, kiểm thử và tài liệu; tác giả đã đọc lại và chạy thử toàn bộ.
+
+Dự án phục vụ mục đích học tập và hiện chưa công bố giấy phép mã nguồn mở.
